@@ -125,6 +125,21 @@ class BundleOverlay:
                 raise RuntimeError(
                     _("Failed to create clean merged root from MiniOS bundles: {error}").format(error=copy_exc)
                 )
+        # A clean native-install source is assembled from modules, not from
+        # the running session. New modules have no monolithic status to copy.
+        # Materialize it before package preflight and kernel registration.
+        try:
+            if any(os.path.lexists(os.path.join(bundle, "var/lib/dpkg", name))
+                   for bundle in bundles for name in ("status", "status.d")):
+                database = os.path.join(self.mount_dir, "var/lib/dpkg")
+                os.makedirs(database, exist_ok=True)
+                subprocess.run(
+                    ["/usr/bin/minios-dpkg-state", "compose", os.path.join(database, "status")] + bundles,
+                    check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    universal_newlines=True)
+        except Exception:
+            self.__exit__(None, None, None)
+            raise
         return self.mount_dir
 
     def __exit__(self, _exc_type, _exc, _tb) -> None:

@@ -20,6 +20,10 @@ Live layouts support ext2, ext4, btrfs, FAT32, and NTFS when their tools are ins
 
 ## Installation Modes
 
+Clean native-install sources compose a full dpkg status from only the selected
+modules using `minios-dpkg-state`. This follows the current MiniOS module layout;
+modules with a dpkg database from previous MiniOS builds are not supported.
+
 - **Live** copies the selected MiniOS module stack and boot assets while keeping the modular live-system layout.
 - **Native** deploys the module stack into a conventional Linux root filesystem, configures the target, installs required packages, generates initramfs, and installs the supported bootloader.
 

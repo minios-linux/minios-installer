@@ -1,3 +1,13 @@
+minios-installer (3.7.5) unstable; urgency=medium
+
+  * Compose a clean native-install dpkg status from only the selected module
+    roots before package preflight and kernel registration.
+  * Require minios-dpkg-state for the current module layout and clean up the
+    temporary installation source when package-state composition fails.
+  * Cover both mounted and copied source assembly in the package test suite.
+
+ -- crims0n <crims0n@minios.dev>  Fri, 13 Nov 2026 16:12:04 +0300
+
 minios-installer (3.7.4) unstable; urgency=medium
 
   * Clarify modular and classic installation choices while retaining the
