@@ -1,0 +1,60 @@
+machine win {
+    cpus: 2
+    ram: 4Gb
+    loader: "/usr/share/ovmf/OVMF.fd"
+    iso: { source: "${ISO}" }
+    disk main: {
+        source: "${DISK}"
+        bus: "ide"
+    }
+    video main: { adapter_type: "qxl" }
+}
+
+test install_windows_alongside {
+    win {
+        start
+        wait "Standard" timeout 3m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "sudo -n bash /run/initramfs/memory/data/qa/windows-alongside.sh && printf 'WINQA_%s_OK' INSTALL"
+        press Enter
+        wait "WINQA_INSTALL_OK" timeout 7m
+        stop
+    }
+}
+
+test boot_windows_default: install_windows_alongside {
+    win {
+        unplug dvd
+        start
+        sleep 50s
+        press Space
+        screenshot "${OUT}/windows-login.png"
+        wait "${LOGIN}" timeout 4m
+        screenshot "${OUT}/windows-confirmed.png"
+    }
+}
+
+test boot_minios_loader: install_windows_alongside {
+    win {
+        start
+        wait "Start MiniOS" timeout 1m
+        press C
+        wait "grub>" timeout 30s
+        type "search --file --set=root /EFI/minios/bootx64.efi"
+        press Enter
+        type "chainloader /EFI/minios/bootx64.efi"
+        press Enter
+        type "boot"
+        press Enter
+        wait "Start MiniOS" timeout 45s
+        unplug dvd
+        press Enter
+        wait "Standard" timeout 3m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "grep -q 'from=/dev/disk/by-label/MOS' /proc/cmdline && test -f /run/initramfs/memory/data/minios/00-core-amd64.sb && printf 'WINQA_%s_OK' MINIOS"
+        press Enter
+        wait "WINQA_MINIOS_OK" timeout 30s
+    }
+}

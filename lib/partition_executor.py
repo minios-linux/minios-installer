@@ -77,6 +77,11 @@ def _apply_partition_table(
     if not plan.wipe_disk and not dry_run:
         _revalidate_preserve_plan(plan)
         _revalidate_reused_esp(plan)
+        if plan.boot_action:
+            from copy import copy
+            current = copy(plan)
+            current.prepare_boot(plan.install_mode)
+            current.require_approved(plan)
     if plan.resize:
         _check_cancel(cancel_cb)
         _apply_resize(plan, log_cb, dry_run, cancel_cb=cancel_cb)
@@ -91,6 +96,8 @@ def _apply_partition_table(
         if not dry_run:
             force_unmount_device(plan.device)
         _check_cancel(cancel_cb)
+        if not dry_run:
+            plan.write_phase = "disk"
         _run(["wipefs", "-a", plan.device], _("Failed to wipe existing signatures."), log_cb, dry_run)
         wiped = True
         _check_cancel(cancel_cb, after_wipe=True)
@@ -109,6 +116,8 @@ def _apply_partition_table(
         name = "ESP" if part.role == "esp" and plan.use_gpt else "primary"
         if part.role == "swap":
             fs_arg = "linux-swap"
+        if not dry_run:
+            plan.write_phase = "disk"
         _run(
             ["parted", "-s", plan.device, "mkpart", name, fs_arg, f"{part.start_mib}MiB", f"{part.end_mib}MiB"],
             _("Failed to create {role} partition.").format(role=part.role),
@@ -118,10 +127,10 @@ def _apply_partition_table(
         index = _partition_index(plan, part)
         if part.role == "esp" and plan.use_efi:
             _run(["parted", "-s", plan.device, "set", str(index), "esp", "on"], _("Failed to set ESP flag."), log_cb, dry_run)
-        elif part.role == "minios_root" and plan.use_efi and part.fstype == "fat32":
+        elif part.role == "minios_root" and plan.use_efi and not plan.esp_partition() and part.fstype == "fat32":
             # Single-partition FAT32 on GPT: mark root as ESP so firmware can boot it.
             _run(["parted", "-s", plan.device, "set", str(index), "esp", "on"], _("Failed to set ESP flag."), log_cb, dry_run)
-        elif part.role == "minios_root" and not plan.use_efi:
+        elif part.role == "minios_root" and not plan.use_efi and plan.boot_action != "existing_grub":
             _run(["parted", "-s", plan.device, "set", str(index), "boot", "on"], _("Failed to set boot flag."), log_cb, dry_run)
         _check_cancel(cancel_cb, after_wipe=wiped or plan.wipe_disk)
 
@@ -242,17 +251,15 @@ def _revalidate_reused_esp(plan: PartitionPlan) -> None:
         if result.returncode != 0:
             raise RuntimeError(_("Could not mount the reused ESP for free-space validation."))
         mounted = True
-        existing_bytes = _regular_tree_bytes(os.path.join(mount_dir, "EFI"))
-        source_mount = get_live_source_mount()
-        source_bytes = _regular_tree_bytes(os.path.join(source_mount, "EFI"))
-        for architecture in ("i386-efi", "x86_64-efi"):
-            source_bytes += _regular_tree_bytes(
-                os.path.join(source_mount, "minios", "boot", "grub", architecture))
+        source_mount = plan.source_root or get_live_source_mount()
+        source_bytes = sum(_regular_tree_bytes(os.path.join(source_mount, "EFI", directory))
+                           for directory in ("boot", "minios"))
         filesystem = os.statvfs(mount_dir)
         available = filesystem.f_bavail * filesystem.f_frsize
-        required = ((existing_bytes + source_bytes) * 125 + 99) // 100 + 1024 * 1024
+        required = (source_bytes * 125 + 99) // 100 + 1024 * 1024
         if available < required:
-            raise RuntimeError(_("Reused ESP does not have enough free space for transactional EFI publication."))
+            raise RuntimeError(_("Insufficient space for transactional EFI publication on {esp}: need {need} bytes, have {free}.").format(
+                esp=plan.esp_path, need=required, free=available))
     finally:
         if mounted:
             result = subprocess.run(
@@ -346,6 +353,8 @@ def _apply_resize(plan: PartitionPlan, log_cb: Callable[[str], None], dry_run: b
             raise RuntimeError(_("Partition geometry changed after the resize plan was created."))
     if resize.fstype in ("ext2", "ext3", "ext4"):
         _check_cancel(cancel_cb)
+        if not dry_run:
+            plan.write_phase = "disk"
         _run(["e2fsck", "-f", "-y", path], _("Filesystem check failed before resize."), log_cb, dry_run)
         # From filesystem shrink through partition-boundary verification, stopping
         # would leave two sizes inconsistent. Cancellation is deferred below.
@@ -353,10 +362,15 @@ def _apply_resize(plan: PartitionPlan, log_cb: Callable[[str], None], dry_run: b
         _run(["e2fsck", "-f", "-y", path], _("Filesystem check failed after resize."), log_cb, dry_run)
     elif resize.fstype == "ntfs":
         _check_cancel(cancel_cb)
+        if not dry_run:
+            _run(["ntfs-3g.probe", "--readwrite", path],
+                 _("NTFS is hibernated, encrypted, unclean, or not safe to resize."), log_cb, dry_run)
         _run(["ntfsresize", "--check", path], _("NTFS check failed before resize."), log_cb, dry_run)
         _check_cancel(cancel_cb)
         _run(["ntfsresize", "--no-action", "--size", str(new_bytes), path], _("NTFS resize validation failed."), log_cb, dry_run)
         _check_cancel(cancel_cb)
+        if not dry_run:
+            plan.write_phase = "disk"
         _run(["ntfsresize", "--size", str(new_bytes), path], _("Failed to resize NTFS."),
              log_cb, dry_run, input_text="y\n")
     else:
@@ -424,6 +438,8 @@ def execute_plan(
     cancel_cb: Optional[Callable[[], bool]] = None,
 ) -> Tuple[str, Optional[str], str, Optional[str]]:
     """Apply plan and mount root/ESP. Returns (root_part, esp_part, root_mount, esp_mount)."""
+    if plan.directory_partuuid:
+        raise RuntimeError(_("A directory installation must never invoke the partition executor."))
     _apply_partition_table(plan, log_cb, dry_run, cancel_cb=cancel_cb)
     _check_cancel(cancel_cb, after_wipe=plan.wipe_disk)
 
@@ -455,7 +471,10 @@ def execute_plan(
             root_mount = f"/mnt/install/{os.path.basename(path)}"
             if not dry_run:
                 log_cb(_("Formatting root partition {path} ({fstype})...").format(path=path, fstype=part.fstype))
-                format_partitions(path, part.fstype, None)
+                if plan.live_label:
+                    format_partitions(path, part.fstype, None, label=plan.live_label)
+                else:
+                    format_partitions(path, part.fstype, None)
                 mount_partition(path, root_mount, fstype=part.fstype)
         elif part.role == "esp":
             esp_part = path

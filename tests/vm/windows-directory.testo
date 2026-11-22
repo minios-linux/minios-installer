@@ -1,0 +1,76 @@
+machine win {
+    cpus: 2
+    ram: 4Gb
+    loader: "/usr/share/ovmf/OVMF.fd"
+    iso: { source: "${ISO}" }
+    disk main: {
+        source: "${DISK}"
+        bus: "ide"
+    }
+    video main: { adapter_type: "qxl" }
+}
+
+test install_directory {
+    win {
+        start
+        wait "Standard" timeout 4m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        press LeftAlt + F10
+        type "if sudo -n bash /run/initramfs/memory/data/qa/windows-alongside.sh directory; then printf 'WINQA_%s_OK\\n' INSTALL; else printf 'WINQA_%s_FAIL\\n' INSTALL; fi"
+        press Enter
+        wait "WINQA_INSTALL_OK" || "WINQA_INSTALL_FAIL" timeout 15m
+        screenshot "${OUT}/windows-install.png"
+        if (check "WINQA_INSTALL_OK") {
+            stop
+        } else {
+            abort "Windows directory installation or disk integrity verification failed."
+        }
+    }
+}
+
+test boot_windows_default: install_directory {
+    win {
+        unplug dvd
+        start
+        sleep 50s
+        press Space
+        wait "${LOGIN}" timeout 4m
+        screenshot "${OUT}/windows-confirmed.png"
+    }
+}
+
+test boot_minios_loader: install_directory {
+    win {
+        start
+        wait "Start MiniOS" timeout 1m
+        press C
+        wait "grub>" timeout 30s
+        type "search --file --set=root /EFI/Microsoft/Boot/bootmgfw.efi"
+        press Enter
+        type "chainloader /EFI/minios/bootx64.efi"
+        press Enter
+        type "boot"
+        press Enter
+        wait "Start MiniOS" timeout 45s
+        unplug dvd
+        press Enter
+        wait "Standard" timeout 4m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        press LeftAlt + F10
+        mouse click 190 180
+        type "d=/run/initramfs/memory/data; cat /proc/cmdline; findmnt -n -o SOURCE,FSTYPE -T $d"
+        press Enter
+        type "u=$(sudo -n blkid -s UUID -o value $(findmnt -rn -o SOURCE -T $d)); echo UUID=$u"
+        press Enter
+        type "if test -n \"$u\" && grep -Fqw \"from=/minios/system-$u\" /proc/cmdline && test -s \"$d/minios/system-$u/00-core-amd64.sb\" && test -s \"$d/Windows/System32/ntoskrnl.exe\"; then printf 'WINQA_%s_OK\\n' MINIOS; else printf 'WINQA_%s_FAIL\\n' MINIOS; fi"
+        press Enter
+        wait "WINQA_MINIOS_OK" || "WINQA_MINIOS_FAIL" timeout 1m
+        if (check "WINQA_MINIOS_FAIL") {
+            screenshot "${OUT}/windows-minios-fail.png"
+            abort "The installed kernel arguments or NTFS payload check failed."
+        }
+        screenshot "${OUT}/windows-minios.png"
+    }
+}

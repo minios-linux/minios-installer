@@ -87,7 +87,9 @@ def _use_gpt_for_preserve(layout: DiskLayout, boot_layout: str = BOOT_LAYOUT_AUT
         return True
     if boot_layout == BOOT_LAYOUT_UEFI_GPT:
         raise ValueError(_("UEFI/GPT layout cannot be used with existing MBR free space. Choose Automatic/BIOS-MBR or erase the disk."))
-    return _use_gpt_for_erase(layout, boot_layout=boot_layout, install_mode=install_mode)
+    if layout.partition_table not in ("dos", "msdos", "mbr"):
+        raise ValueError(_("Unsupported partition table for a preserve installation."))
+    return False
 
 
 def _use_efi_for_layout(boot_layout: str = BOOT_LAYOUT_AUTO) -> bool:
@@ -146,6 +148,8 @@ def _needs_esp(filesystem: str, install_mode: str, use_efi: bool) -> bool:
 def plan_erase_all(layout: DiskLayout, filesystem: str = "ext4", install_mode: str = "live", swap_size_mib: int = 0, boot_layout: str = BOOT_LAYOUT_AUTO, required_root_mib: int = 0, efi_payload_bytes: int = 0) -> PartitionPlan:
     use_gpt = _use_gpt_for_erase(layout, boot_layout=boot_layout, install_mode=install_mode)
     use_efi = _use_efi_for_layout(boot_layout)
+    if not use_gpt and layout.logical_sector_size != 512 and (not use_efi or install_mode == "live"):
+        raise ValueError(_("BIOS installation requires 512-byte logical sectors. Choose UEFI/GPT."))
     if install_mode == "live" and boot_layout == BOOT_LAYOUT_AUTO and layout.size_mib >= GPT_SIZE_MIB:
         raise ValueError(
             _("Automatic live installation requires MBR; disks 2 TiB or larger are not supported in this mode. "
@@ -168,6 +172,7 @@ def plan_erase_all(layout: DiskLayout, filesystem: str = "ext4", install_mode: s
     if create_esp:
         validate_new_esp_payload_capacity(efi_payload_bytes)
     plan = PartitionPlan(layout.device, use_gpt, wipe_disk=True, use_efi=use_efi,
+                         sector_size=layout.logical_sector_size,
                          esp_min_mib=ESP_SIZE_MIB if create_esp else 0)
     _append_partitions(plan, ALIGNMENT_MIB, layout.size_mib - END_GUARD_MIB, filesystem, create_esp, 1, swap_size_mib=swap_size_mib if install_mode == "native" else 0, esp_first=install_mode == "native" and use_efi, required_root_mib=required_root_mib)
     return plan
@@ -228,7 +233,36 @@ def _valid_esp(layout: DiskLayout, part) -> bool:
     return part.parttype.lower() in ("0xef", "ef") or any(flag.lower() in ("esp", "boot") for flag in part.flags)
 
 
+def _existing_esp(layout, use_efi):
+    candidates = [part for part in layout.partitions if part.role == "esp" or
+                  part.parttype.lower() == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"] if use_efi else []
+    if len(candidates) > 1:
+        import subprocess
+        try:
+            entries = subprocess.check_output(["efibootmgr", "-v"], universal_newlines=True,
+                                              stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.CalledProcessError):
+            entries = ""
+        # A selected disk may have a vendor/recovery ESP and an OS ESP.
+        # Only follow a unique active OS loader referenced in BootOrder.
+        order = re.search(r"(?m)^BootOrder:\s*([0-9A-Fa-f,]+)$", entries)
+        numbers = set(order.group(1).upper().split(",")) if order else set()
+        active = set()
+        for line in entries.splitlines():
+            match = re.match(r"Boot([0-9A-F]{4})\*.*?HD\(\d+,GPT,([0-9A-F-]+),[^)]*\).*?"
+                             r"\\(?:bootmgfw|shim(?:x64|ia32)|grub(?:x64|ia32))\.efi", line, re.I)
+            if match and match.group(1).upper() in numbers:
+                active.add(match.group(2).lower())
+        candidates = [part for part in candidates if part.partuuid.lower() in active]
+        if len(candidates) != 1:
+            raise ValueError(_("Multiple EFI system partitions: automatic selection is ambiguous."))
+    if candidates and not _valid_esp(layout, candidates[0]):
+        raise ValueError(_("The existing EFI system partition is too small or cannot be safely reused."))
+    return candidates[0] if candidates else None
+
+
 def _snapshot_preserve_plan(plan: PartitionPlan, layout: DiskLayout, extent: FreeExtent) -> None:
+    plan.sector_size = layout.logical_sector_size
     plan.expected_partition_table = layout.partition_table
     plan.expected_partitions = [(p.partition_number, p.start_sector, p.size_sectors, p.parttype, p.partuuid) for p in layout.partitions]
     plan.expected_free_extent = (extent.start_mib, extent.end_mib)
@@ -238,11 +272,11 @@ def plan_free_space(layout: DiskLayout, filesystem: str = "ext4", install_mode: 
     use_gpt = _use_gpt_for_preserve(layout, boot_layout=boot_layout, install_mode=install_mode)
     use_efi = _use_efi_for_layout(boot_layout)
     esp_min_mib = ESP_SIZE_MIB
-    esp = next((p for p in layout.partitions if p.role == "esp" and _valid_esp(layout, p)), None) if use_efi else None
+    esp = _existing_esp(layout, use_efi)
     plan = PartitionPlan(layout.device, use_gpt, wipe_disk=False, reuse_esp=bool(esp), esp_path=esp.path if esp else "", use_efi=use_efi, esp_min_mib=esp_min_mib, esp_partuuid=esp.partuuid if esp else "")
     if esp:
         plan.partitions.append(PlannedPartition("reuse", "esp", esp.start_mib, esp.end_mib, esp.fstype, path=esp.path, mountpoint="/boot/efi"))
-    create_esp = _needs_esp(filesystem, install_mode, use_efi) and not esp
+    create_esp = use_efi and _needs_esp(filesystem, install_mode, use_efi) and not esp
     if create_esp:
         validate_new_esp_payload_capacity(efi_payload_bytes)
     required_total_mib = max(1, int(required_root_mib or 0))
@@ -268,7 +302,10 @@ def plan_free_space(layout: DiskLayout, filesystem: str = "ext4", install_mode: 
     return plan
 
 
-def build_plan(layout: DiskLayout, placement: str, filesystem: str = "ext4", install_mode: str = "live", swap_size_mib: int = 0, boot_layout: str = BOOT_LAYOUT_AUTO, alongside_size_mib: int = 0, required_root_mib: int = 0, efi_payload_bytes: int = 0) -> PartitionPlan:
+def build_plan(layout: DiskLayout, placement: str, filesystem: str = "ext4", install_mode: str = "live", swap_size_mib: int = 0, boot_layout: str = BOOT_LAYOUT_AUTO, alongside_size_mib: int = 0, required_root_mib: int = 0, efi_payload_bytes: int = 0, directory_partuuid="", replace_directory=False) -> PartitionPlan:
+    if placement == "directory":
+        from directory_install import plan_directory
+        return plan_directory(layout, directory_partuuid, replace_directory, required_root_mib, install_mode, boot_layout)
     if placement == PLACEMENT_ERASE_ALL:
         return plan_erase_all(layout, filesystem, install_mode=install_mode, swap_size_mib=swap_size_mib, boot_layout=boot_layout, required_root_mib=required_root_mib, efi_payload_bytes=efi_payload_bytes)
     if placement == PLACEMENT_FREE_SPACE:
@@ -282,8 +319,8 @@ def build_plan(layout: DiskLayout, placement: str, filesystem: str = "ext4", ins
         use_gpt = _use_gpt_for_preserve(layout, boot_layout=boot_layout, install_mode=install_mode)
         use_efi = _use_efi_for_layout(boot_layout)
         validate_filesystem_for_plan(filesystem, use_gpt, install_mode=install_mode)
-        esp = next((p for p in layout.partitions if p.role == "esp" and use_efi and _valid_esp(layout, p)), None)
-        create_esp = _needs_esp(filesystem, install_mode, use_efi) and not esp
+        esp = _existing_esp(layout, use_efi)
+        create_esp = use_efi and _needs_esp(filesystem, install_mode, use_efi) and not esp
         if create_esp:
             validate_new_esp_payload_capacity(efi_payload_bytes)
         minimum_required = max(1, int(required_root_mib or 0)) + (ESP_SIZE_MIB if create_esp else 0)

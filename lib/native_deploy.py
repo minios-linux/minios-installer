@@ -710,6 +710,8 @@ def _copy_regular_efi_tree(source: str, destination: str) -> None:
                 else:
                     os.unlink(target)
             shutil.copy2(path, target, follow_symlinks=False)
+            if _sha256_regular_file(path) != _sha256_regular_file(target):
+                raise RuntimeError(_("EFI file failed SHA-256 verification: {name}").format(name=name))
 
 
 def _validate_regular_efi_tree(path: str) -> None:
@@ -749,10 +751,10 @@ def _sha256_regular_file(path: str) -> str:
     return digest.hexdigest()
 
 
-def _preflight_efi_payload_contract(use_efi: bool) -> None:
+def _preflight_efi_payload_contract(use_efi: bool, source=None) -> None:
     if not use_efi:
         return
-    source = get_live_source_mount()
+    source = source or get_live_source_mount()
     manifest_path = os.path.join(source, "minios", "boot", "efi-manifest.json")
     try:
         with open(manifest_path, "r", encoding="utf-8", errors="strict") as stream:
@@ -830,13 +832,31 @@ def _efi_grub_vendors(source_boot: str) -> Set[str]:
     return vendors
 
 
-def _native_grub_wrapper() -> str:
-    return (
-        "insmod ext2\n"
-        "search --no-floppy --file --set=root /boot/grub/grub.cfg\n"
-        "set prefix=($root)/boot/grub\n"
-        "configfile $prefix/grub.cfg\n"
-    )
+def _grub_wrapper(uuid, directory):
+    if (not re.fullmatch(r"[A-Za-z0-9-]+", uuid or "") or
+            (directory not in ("/boot/grub", "/grub", "/minios/boot/grub")
+             and directory != "/minios/system-{}/boot/grub".format(uuid))):
+        raise RuntimeError(_("Cannot identify the filesystem containing the GRUB configuration."))
+    return ("search --no-floppy --fs-uuid --set=root {0}\n"
+            "set prefix=($root){1}\nconfigfile $prefix/grub.cfg\n").format(uuid, directory)
+
+
+def _unique_fs_uuid(path):
+    uuid = _blkid_value(path, "UUID")
+    matches = subprocess.check_output(["blkid", "-c", "/dev/null", "-t", "UUID=" + uuid, "-o", "device"],
+                                      universal_newlines=True).splitlines()
+    if [os.path.realpath(name) for name in matches] != [os.path.realpath(path)]:
+        raise RuntimeError(_("The target filesystem UUID is missing or ambiguous."))
+    return uuid
+
+
+def _mounted_grub_wrapper(target):
+    boot = os.path.join(target, "boot")
+    device = subprocess.check_output(["findmnt", "-nro", "SOURCE", "-T", boot],
+                                     universal_newlines=True).strip()
+    if not device.startswith("/dev/") or "[" in device:
+        raise RuntimeError(_("Cannot identify the mounted boot filesystem."))
+    return _grub_wrapper(_unique_fs_uuid(device), "/grub" if os.path.ismount(boot) else "/boot/grub")
 
 
 def _offline_native_grub_config(root_uuid: str, kernel: str, initrd: str) -> str:
@@ -875,7 +895,7 @@ def _install_efi_native_fallback(target: str, root_part: str, kernel: str, initr
         stream.write(config)
     source_efi = os.path.join(get_live_source_mount(), "EFI")
     target_efi = os.path.join(target, "boot", "efi", "EFI")
-    _publish_native_efi(source_efi, target_efi, _native_grub_wrapper(), reuse_esp=False)
+    _publish_native_efi(source_efi, target_efi, _mounted_grub_wrapper(target), reuse_esp=False)
 
 
 def _efi_grub_architectures():
@@ -886,9 +906,9 @@ def _efi_boot_numbers(output: str) -> Set[str]:
     return set(re.findall(r"^Boot([0-9A-Fa-f]{4})(?:\*|\s)", output, re.MULTILINE))
 
 
-def _efi_boot_order(output: str) -> Set[str]:
+def _efi_boot_order(output: str):
     match = re.search(r"^BootOrder:\s*([^\r\n]+)", output, re.MULTILINE)
-    return set(item.strip().upper() for item in match.group(1).split(",") if item.strip()) if match else set()
+    return [item.strip().upper() for item in match.group(1).split(",") if item.strip()] if match else []
 
 
 def _matching_minios_efi_entries(output: str, loader: str, partuuid: str,
@@ -901,8 +921,16 @@ def _matching_minios_efi_entries(output: str, loader: str, partuuid: str,
         if not entry:
             continue
         number = entry.group(1).upper()
-        normalized_line = line.replace("-", "").lower()
-        if loader.lower() not in line.lower() or normalized_partuuid not in normalized_line:
+        hd = re.search(r"HD\((\d+),(GPT|MBR),([^,]+),[^)]+\).*?File\(([^)]+)\)", line, re.I)
+        if not hd or hd.group(4).lower() != loader.lower():
+            continue
+        identity = hd.group(3).replace("-", "").lower()
+        if hd.group(2).upper() == "MBR":
+            try:
+                identity = "{:08x}{:02x}".format(int(identity, 16), int(hd.group(1)))
+            except ValueError:
+                continue
+        if identity != normalized_partuuid:
             continue
         if require_bootable and (not entry.group(2) or number not in order):
             continue
@@ -911,7 +939,7 @@ def _matching_minios_efi_entries(output: str, loader: str, partuuid: str,
 
 
 def _install_native_efi_boot_entry(target: str, disk: str, esp_device: str,
-                                   log_cb: Callable[[str], None]) -> None:
+                                   log_cb: Callable[[str], None], approved_order=None) -> None:
     disk_path = os.path.realpath(disk)
     esp_path = os.path.realpath(esp_device)
     topology = subprocess.run(
@@ -926,6 +954,8 @@ def _install_native_efi_boot_entry(target: str, disk: str, esp_device: str,
     before = _chroot_capture(target, ["efibootmgr", "-v"], log_cb)
     if before is None or before.returncode != 0:
         raise RuntimeError(_("Existing UEFI boot entries cannot be read."))
+    if approved_order and tuple(_efi_boot_order(before.stdout)) != tuple(approved_order):
+        raise RuntimeError(_("UEFI boot order changed after confirmation."))
     loader = "\\EFI\\minios\\" + _efi_loader_name()
     partuuid = subprocess.check_output(
         ["blkid", "-s", "PARTUUID", "-o", "value", esp_path],
@@ -933,10 +963,16 @@ def _install_native_efi_boot_entry(target: str, disk: str, esp_device: str,
     ).strip()
     if not partuuid:
         raise RuntimeError(_("The reused EFI system partition has no stable partition identity."))
-    if _matching_minios_efi_entries(before.stdout, loader, partuuid):
+    existing = _matching_minios_efi_entries(before.stdout, loader, partuuid, require_bootable=False)
+    if existing and (len(existing) != 1 or existing != _matching_minios_efi_entries(before.stdout, loader, partuuid)):
+        raise RuntimeError(_("A conflicting or inactive MiniOS firmware entry already exists."))
+    if existing:
         return
+    order = _efi_boot_order(before.stdout)
+    if not order or any(not re.fullmatch(r"[0-9A-F]{4}", item) for item in order):
+        raise RuntimeError(_("Existing UEFI boot order cannot be preserved."))
     command = [
-        "efibootmgr", "--create", "--disk", disk, "--part", fields[1],
+        "efibootmgr", "--create-only", "--disk", disk, "--part", fields[1],
         "--label", "MiniOS", "--loader", loader,
     ]
     created = _chroot_capture(target, command, log_cb)
@@ -947,28 +983,72 @@ def _install_native_efi_boot_entry(target: str, disk: str, esp_device: str,
         raise RuntimeError(_("The MiniOS UEFI boot entry could not be verified."))
     new_entries = _efi_boot_numbers(after.stdout) - _efi_boot_numbers(before.stdout)
     owned = _matching_minios_efi_entries(after.stdout, loader, partuuid, require_bootable=False) & new_entries
-    valid = _matching_minios_efi_entries(after.stdout, loader, partuuid) & new_entries
-    if len(owned) != 1 or len(valid) != 1:
+    if len(owned) != 1 or _efi_boot_order(after.stdout) != order:
         for boot_number in sorted(owned):
             _chroot(target, ["efibootmgr", "--bootnum", boot_number, "--delete-bootnum"],
                     log_cb, check=False)
         raise RuntimeError(_("The MiniOS UEFI boot entry could not be verified."))
+    number = owned.pop()
+    expected = order + [number]
+    try:
+        _chroot(target, ["efibootmgr", "--bootorder", ",".join(expected)], log_cb)
+        final = _chroot_capture(target, ["efibootmgr", "-v"], log_cb)
+        if (final is None or final.returncode or _efi_boot_order(final.stdout) != expected
+                or number not in _matching_minios_efi_entries(final.stdout, loader, partuuid)):
+            raise RuntimeError(_("The updated UEFI boot order could not be verified."))
+    except Exception:
+        current = _chroot_capture(target, ["efibootmgr", "-v"], log_cb)
+        if current and not current.returncode and number in _matching_minios_efi_entries(
+                current.stdout, loader, partuuid, require_bootable=False):
+            _chroot(target, ["efibootmgr", "--bootnum", number, "--delete-bootnum"], log_cb, check=False)
+        raise
+
+
+_VENDOR_DISPATCH = "configfile ($root)/EFI/minios/grub.cfg\n"
+
+
+def _check_interrupted_efi_publication(esp_root: str) -> None:
+    """Never overwrite a backup left by an interrupted shared-ESP update."""
+    if not os.path.isdir(esp_root):
+        return
+    for name in sorted(os.listdir(esp_root)):
+        if not name.lower().startswith(".minios-native-efi-"):
+            continue
+        stage = os.path.join(esp_root, name)
+        original = os.path.join(stage, "EFI.original")
+        backup = os.path.join(original, "minios")
+        # Treat suspicious staging paths as unresolved rather than following
+        # links or deciding that they belong to this invocation.
+        unsafe = os.path.islink(stage) or os.path.islink(original)
+        if unsafe or os.path.lexists(backup):
+            raise RuntimeError(_(
+                "An interrupted EFI update may have left a previous MiniOS loader at "
+                "{backup} on the EFI system partition. Do not start another update. "
+                "Inspect EFI/minios and the backup and verify which installation "
+                "each belongs to. If EFI/minios is missing and the backup is the "
+                "correct loader, restore it to EFI/minios. If both exist, verify "
+                "the matching installation before restoring or removing anything."
+            ).format(backup=os.path.join(name, "EFI.original", "minios")))
 
 
 def _publish_native_efi(source_efi: str, target_efi: str, wrapper: str,
-                        register_reused: Optional[Callable[[], None]] = None,
-                        reuse_esp: bool = False) -> None:
+                         register_reused: Optional[Callable[[], None]] = None,
+                          reuse_esp: bool = False, require_empty=False, owned_wrapper=None,
+                          on_published: Optional[Callable[[], None]] = None) -> None:
     """Publish a full fresh ESP or only the MiniOS-owned tree on a reused ESP."""
     if os.path.lexists(target_efi) and (os.path.islink(target_efi) or not os.path.isdir(target_efi)):
         raise RuntimeError(_("The EFI destination is not a real directory."))
     reused = bool(reuse_esp)
     parent = os.path.dirname(target_efi)
+    if reused:
+        _check_interrupted_efi_publication(parent)
     os.makedirs(parent, exist_ok=True)
     staged = tempfile.mkdtemp(prefix=".minios-native-efi-", dir=parent)
     candidate = os.path.join(staged, "minios.candidate" if reused else "EFI.candidate")
     owned_target = os.path.join(target_efi, "minios") if reused else target_efi
     backup = os.path.join(staged, "EFI.original", "minios") if reused else os.path.join(staged, "EFI.original")
     moved_original = False
+    publication_attempted = False
     preserve_staged = False
     created_target_efi = False
     created_vendor_configs = []
@@ -996,7 +1076,7 @@ def _publish_native_efi(source_efi: str, target_efi: str, wrapper: str,
                     if not os.path.islink(vendor_config) and os.path.isfile(vendor_config):
                         with open(vendor_config, "r", encoding="utf-8", errors="strict") as stream:
                             existing_wrapper = stream.read()
-                    if existing_wrapper != wrapper:
+                    if existing_wrapper != _VENDOR_DISPATCH:
                         raise RuntimeError(
                             _("The reused EFI system partition has a conflicting {vendor} boot configuration.").format(
                                 vendor=vendor))
@@ -1023,13 +1103,20 @@ def _publish_native_efi(source_efi: str, target_efi: str, wrapper: str,
         if reused and not os.path.isdir(target_efi):
             os.makedirs(target_efi)
             created_target_efi = True
-        if os.path.lexists(owned_target):
+        had_original = os.path.lexists(owned_target)
+        if had_original:
+            if owned_wrapper and not _same_wrapper(owned_target, owned_wrapper):
+                raise RuntimeError(_("The existing MiniOS EFI loader belongs to another installation."))
+            if require_empty:
+                raise RuntimeError(_("EFI/minios appeared after confirmation; the existing loader was not replaced."))
             if os.path.islink(owned_target) or not os.path.isdir(owned_target):
                 raise RuntimeError(_("The MiniOS EFI destination is not a real directory."))
             os.makedirs(os.path.dirname(backup), exist_ok=True)
-            os.replace(owned_target, backup)
-            moved_original = True
         try:
+            if had_original:
+                os.replace(owned_target, backup)
+                moved_original = True
+            publication_attempted = True
             os.replace(candidate, owned_target)
             if reused:
                 if register_reused is None:
@@ -1041,7 +1128,7 @@ def _publish_native_efi(source_efi: str, target_efi: str, wrapper: str,
                     descriptor, temporary = tempfile.mkstemp(prefix=".minios-grub-", dir=vendor_directory)
                     try:
                         with os.fdopen(descriptor, "w", encoding="utf-8") as config:
-                            config.write(wrapper)
+                            config.write(_VENDOR_DISPATCH)
                             config.flush()
                             os.fsync(config.fileno())
                         os.replace(temporary, vendor_config)
@@ -1051,6 +1138,8 @@ def _publish_native_efi(source_efi: str, target_efi: str, wrapper: str,
                             os.unlink(temporary)
                 register_reused()
         except BaseException as publication_error:
+            # Account for an exception immediately after the rename syscall.
+            moved_original = moved_original or os.path.lexists(backup)
             removal_error = None
             for path in reversed(created_vendor_configs):
                 try:
@@ -1062,7 +1151,7 @@ def _publish_native_efi(source_efi: str, target_efi: str, wrapper: str,
                     os.rmdir(path)
                 except BaseException as exc:
                     removal_error = removal_error or exc
-            if os.path.lexists(owned_target):
+            if publication_attempted and not os.path.lexists(candidate) and os.path.lexists(owned_target):
                 try:
                     if os.path.isdir(owned_target) and not os.path.islink(owned_target):
                         shutil.rmtree(owned_target)
@@ -1094,12 +1183,16 @@ def _publish_native_efi(source_efi: str, target_efi: str, wrapper: str,
                         error=removal_error)
                 ) from publication_error
             raise
+        # The published bootloader must retain its matching data even if
+        # final cleanup or the caller's commit/unmount subsequently fails.
+        if on_published:
+            on_published()
     finally:
         if not preserve_staged:
             shutil.rmtree(staged, ignore_errors=True)
 
 
-def _install_grub_native(target: str, disk: str, use_efi: bool, progress_cb: Callable[[int, str], None], log_cb: Callable[[str], None], dry_run: bool, esp_device: Optional[str] = None, reuse_esp: bool = False) -> None:
+def _install_grub_native(target: str, disk: str, use_efi: bool, progress_cb: Callable[[int, str], None], log_cb: Callable[[str], None], dry_run: bool, esp_device: Optional[str] = None, reuse_esp: bool = False, approved_order=None, bios_hook=None) -> None:
     progress_cb(92, _("Installing GRUB bootloader..."))
     if not use_efi:
         install_cmd = ["grub-install", "--target=i386-pc", "--recheck", disk]
@@ -1135,8 +1228,8 @@ def _install_grub_native(target: str, disk: str, use_efi: bool, progress_cb: Cal
     if use_efi:
         source_efi = os.path.join(get_live_source_mount(), "EFI")
         target_efi = os.path.join(target, "boot", "efi", "EFI")
-        wrapper = _native_grub_wrapper()
         if not dry_run:
+            wrapper = _mounted_grub_wrapper(target)
             if not os.path.isdir(source_efi):
                 raise RuntimeError(_("The live medium has no verified EFI chain."))
             register_reused = None
@@ -1144,16 +1237,19 @@ def _install_grub_native(target: str, disk: str, use_efi: bool, progress_cb: Cal
                 if not esp_device:
                     raise RuntimeError(_("The reused EFI system partition has no stable device identity."))
                 register_reused = lambda: _install_native_efi_boot_entry(
-                    target, disk, esp_device, log_cb)
+                    target, disk, esp_device, log_cb, approved_order)
             _publish_native_efi(
-                source_efi, target_efi, wrapper, register_reused, reuse_esp=reuse_esp)
+                source_efi, target_efi, wrapper, register_reused, reuse_esp=reuse_esp, require_empty=reuse_esp)
 
+    elif bios_hook:
+        from grub_hook import publish
+        publish(bios_hook, _unique_fs_uuid(bios_hook.root_partition().path))
     else:
         # grub-install is the firmware-visible BIOS publication step. Keep it last.
         _chroot(target, install_cmd, log_cb, dry_run=dry_run)
 
 
-def _install_native_bootloader(target: str, disk: str, root_part: str, use_efi: bool, esp_mount: Optional[str], progress_cb: Callable[[int, str], None], log_cb: Callable[[str], None], dry_run: bool = False, esp_already_mounted: bool = False, require_grub: bool = False, version: Optional[str] = None, kernel: Optional[str] = None, initrd: Optional[str] = None, esp_device: Optional[str] = None, reuse_esp: bool = False) -> None:
+def _install_native_bootloader(target: str, disk: str, root_part: str, use_efi: bool, esp_mount: Optional[str], progress_cb: Callable[[int, str], None], log_cb: Callable[[str], None], dry_run: bool = False, esp_already_mounted: bool = False, require_grub: bool = False, version: Optional[str] = None, kernel: Optional[str] = None, initrd: Optional[str] = None, esp_device: Optional[str] = None, reuse_esp: bool = False, approved_order=None, bios_hook=None) -> None:
     progress_cb(92, _("Installing native bootloader..."))
     _mount_chroot_api(target, None if esp_already_mounted else esp_mount, dry_run, log_cb)
     try:
@@ -1162,8 +1258,9 @@ def _install_native_bootloader(target: str, disk: str, root_part: str, use_efi: 
         initrd = initrd or _generate_native_initramfs(target, version, dry_run, log_cb)
         if _can_install_grub_native(target, use_efi):
             _install_grub_native(target, disk, use_efi, progress_cb, log_cb, dry_run,
-                                 esp_device=esp_device, reuse_esp=reuse_esp)
-        elif require_grub:
+                                 esp_device=esp_device, reuse_esp=reuse_esp, approved_order=approved_order,
+                                 bios_hook=bios_hook)
+        elif require_grub or bios_hook:
             raise RuntimeError(
                 _("Native installation requires GRUB packages in the installed target. Enable package download before modifying the disk.")
             )
@@ -1295,12 +1392,17 @@ def _preflight_reused_efi_variables(plan) -> None:
         _preflight_writable_efi_variables()
 
 
-def _preflight_reused_efi_payload_path(esp_path: str) -> None:
-    source_efi = os.path.join(get_live_source_mount(), "EFI")
+def _same_wrapper(directory, wrapper):
+    path = os.path.join(directory, "grub.cfg")
+    return (not os.path.islink(directory) and os.path.isdir(directory) and not os.path.islink(path)
+            and os.path.isfile(path) and _sha256_regular_file(path) == hashlib.sha256(wrapper.encode("ascii")).hexdigest())
+
+
+def _preflight_reused_efi_payload_path(esp_path: str, medium=None, owned_wrapper=None) -> None:
+    source_efi = os.path.join(medium or get_live_source_mount(), "EFI")
     source_boot = os.path.join(source_efi, "boot")
     _validate_regular_efi_tree(source_efi)
     vendors = _efi_grub_vendors(source_boot)
-    wrapper = _native_grub_wrapper()
     mount_dir = tempfile.mkdtemp(prefix="minios-efi-publication-preflight-")
     mounted = False
     try:
@@ -1311,11 +1413,13 @@ def _preflight_reused_efi_payload_path(esp_path: str) -> None:
         if result.returncode != 0:
             raise RuntimeError(_("Could not mount the reused EFI system partition for publication validation."))
         mounted = True
+        _check_interrupted_efi_publication(mount_dir)
         target_efi = os.path.join(mount_dir, "EFI")
         target_minios = os.path.join(target_efi, "minios")
-        if os.path.lexists(target_minios) and (
-                os.path.islink(target_minios) or not os.path.isdir(target_minios)):
-            raise RuntimeError(_("The MiniOS EFI destination is not a real directory."))
+        if os.path.lexists(target_minios) and not (owned_wrapper and _same_wrapper(target_minios, owned_wrapper)):
+            # This workflow creates a new installation. An existing MiniOS
+            # directory may be the only way to boot a different root.
+            raise RuntimeError(_("The shared ESP already contains EFI/minios. A new installation cannot replace that loader."))
         for vendor in vendors:
             vendor_directory = os.path.join(target_efi, vendor)
             if os.path.lexists(vendor_directory) and (
@@ -1325,11 +1429,10 @@ def _preflight_reused_efi_payload_path(esp_path: str) -> None:
                         vendor=vendor))
             vendor_config = os.path.join(vendor_directory, "grub.cfg")
             if os.path.lexists(vendor_config):
-                existing_wrapper = None
-                if not os.path.islink(vendor_config) and os.path.isfile(vendor_config):
-                    with open(vendor_config, "r", encoding="utf-8", errors="strict") as stream:
-                        existing_wrapper = stream.read()
-                if existing_wrapper != wrapper:
+                # A new root has no assigned UUID at planning time. Never
+                # replace an existing vendor wrapper with a guess.
+                if (not os.path.isfile(vendor_config) or os.path.islink(vendor_config)
+                        or _sha256_regular_file(vendor_config) != hashlib.sha256(_VENDOR_DISPATCH.encode("ascii")).hexdigest()):
                     raise RuntimeError(
                         _("The reused EFI system partition has a conflicting {vendor} boot configuration.").format(
                             vendor=vendor))
@@ -1338,13 +1441,14 @@ def _preflight_reused_efi_payload_path(esp_path: str) -> None:
                     raise RuntimeError(
                         _("The reused EFI system partition has a conflicting {vendor} module tree.").format(
                             vendor=vendor))
-        source_bytes = _regular_efi_tree_bytes(source_efi)
-        existing_minios_bytes = _regular_efi_tree_bytes(target_minios)
+        source_bytes = sum(_regular_efi_tree_bytes(os.path.join(source_efi, directory))
+                           for directory in ("boot", "minios"))
         filesystem = os.statvfs(mount_dir)
         available = filesystem.f_bavail * filesystem.f_frsize
-        required = ((source_bytes + existing_minios_bytes) * 125 + 99) // 100 + 1024 * 1024
+        required = (source_bytes * 125 + 99) // 100 + 1024 * 1024
         if available < required:
-            raise RuntimeError(_("Reused EFI system partition does not have enough free space for transactional publication."))
+            raise RuntimeError(_("Insufficient space for transactional publication on {esp}: need {need} bytes, have {free}.").format(
+                esp=esp_path, need=required, free=available))
     finally:
         if mounted:
             result = subprocess.run(
@@ -1695,6 +1799,12 @@ def _generate_ssl_snakeoil_cert(target: str, log_cb: Callable[[str], None], dry_
 
 
 def _install_native_packages(target: str, use_efi: bool, filesystem: str, state: InstallState, log_cb: Callable[[str], None], dry_run: bool = False) -> None:
+    if getattr(state.partition_plan, "boot_action", "") == "existing_grub":
+        # A copied package database can still carry devices selected at build
+        # time. Clear them before any package configuration or kernel hooks.
+        _chroot(target, ["debconf-set-selections"], log_cb, dry_run=dry_run,
+                input_text="grub-pc grub-pc/install_devices multiselect\n"
+                           "grub-pc grub-pc/install_devices_empty boolean true\n")
     missing = native_missing_packages(use_efi, filesystem, root=target, alongside=state.placement != "erase_all")
     if (not has_initramfs_generator(root=target) or
             not package_installed_or_provided("linux-initramfs-tool", root=target)):
@@ -2083,7 +2193,10 @@ def run_native_install(
         alongside_size_mib=state.alongside_size_mib,
         required_root_mib=state.required_root_mib,
     )
-    state.partition_plan = plan
+    plan.prepare_boot(state.install_mode)
+    plan.bind_source(None, state.selected_modules)
+    plan.require_approved(state.partition_plan)
+    preliminary = plan
 
     # The selected bundle is authoritative. Validate its complete format-1
     # registration contract before execute_plan can resize, format, or write.
@@ -2149,6 +2262,9 @@ def run_native_install(
         alongside_size_mib=state.alongside_size_mib, required_root_mib=state.required_root_mib,
         efi_payload_bytes=efi_bytes,
     )
+    plan.prepare_boot(state.install_mode)
+    plan.bind_source(None, state.selected_modules)
+    plan.require_approved(state.partition_plan or preliminary)
     state.partition_plan = plan
 
     root_part = esp_part = root_mount = esp_mount = None
@@ -2190,11 +2306,13 @@ def run_native_install(
         _raise_if_canceled(state)
         registration, kernel, initrd = _maybe_restore_kernel_metadata(root_mount, log_cb)
         try:
+            plan.write_phase = "boot"
             _install_native_bootloader(
                 root_mount, state.target_device, root_part, plan.use_efi, esp_mount,
                 progress_cb, log_cb, dry_run=dry_run,
                 version=registration.kernel_version, kernel=kernel, initrd=initrd,
-                esp_device=esp_part, reuse_esp=plan.reuse_esp,
+                esp_device=esp_part, reuse_esp=plan.reuse_esp, approved_order=plan.firmware_order,
+                bios_hook=plan if plan.boot_action == "existing_grub" else None,
             )
             if use_minios_native_dracut:
                 _enable_native_initramfs_provider(root_mount, log_cb, dry_run=dry_run)
@@ -2212,6 +2330,8 @@ def run_native_install(
         progress_cb(100, _("Installation complete!"))
         success = True
     finally:
+        if not success:
+            log_cb(plan.failure_note())
         if not success and (root_mount or esp_mount):
             try:
                 unmount_partitions(root_part, esp_part, root_mount, esp_mount)

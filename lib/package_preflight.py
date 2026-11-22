@@ -135,6 +135,10 @@ def native_package_requirements(use_efi: bool, filesystem: str, root: str = "/",
     packages: List[str] = []
     if use_efi:
         packages.extend(["grub-common", "efibootmgr"])
+    elif alongside:
+        # grub-pc's maintainer scripts install to the configured MBR. A
+        # preserved GRUB needs its tools/modules, not that installation policy.
+        packages.extend(["grub2-common", "grub-pc-bin", "grub-common"])
     else:
         packages.extend(["grub-pc", "grub-common"])
 

@@ -26,6 +26,27 @@ di scrivere sul disco. Usare \fB\-\-dry\-run\fP per visualizzare i comandi senza
 apportare modifiche.
 .SH "OPZIONI DI INSTALLAZIONE"
 .TP
+\fB\-\-placement directory \-\-data\-partuuid UUID\fP
+Installa Live in /minios sulla partizione dati esistente
+selezionata. L'argomento device identifica comunque il disco
+genitore. Vengono preservati la tabella delle partizioni, il filesystem,
+l'etichetta e tutti i file al di fuori dell'installazione MiniOS. Una voce
+nel menu di avvio o i file EFI vengono aggiunti separatamente come indicato
+nel piano.
+.TP
+\fB\-\-replace\-directory\fP
+Con il posizionamento della directory, consente esplicitamente la
+cancellazione completa e la sostituzione dell'albero /minios esistente,
+incluse le sessioni salvate e i moduli personalizzati. Senza questa opzione,
+la presenza di un albero esistente costituisce un errore. Questa non è
+un'operazione di aggiornamento.
+.TP
+\fB\-\-source ISO\fP
+Modalità Live, per pianificazione e installazione. Utilizzare una ISO MiniOS
+su un disco locale identificabile separatamente. Il programma di
+installazione la monta in sola lettura; i moduli, i file di avvio e le
+funzionalità initramfs della ISO determinano l'installazione.
+.TP
 \fB\-\-mode live|native\fP
 Modalità di installazione. Predefinito: live. Sulle immagini live senza i
 contratti di installazione nativa richiesti, è accettata solo la modalità

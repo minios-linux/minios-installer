@@ -69,7 +69,7 @@ def _raise_if_canceled(cancel_cb: Optional[Callable[[], bool]]) -> None:
 
 def install_bootloader(device: str, primary: str, efi: Optional[str],
                       progress_cb: Callable, log_cb: Callable, root_mount: str,
-                      cancel_cb: Optional[Callable[[], bool]] = None) -> None:
+                      cancel_cb: Optional[Callable[[], bool]] = None, external_source=False) -> None:
     """
     Install bootloader based on detected type from MiniOS boot directory.
     Supports: grub-only, syslinux-grub, syslinux-native
@@ -78,12 +78,21 @@ def install_bootloader(device: str, primary: str, efi: Optional[str],
     _raise_if_canceled(cancel_cb)
 
     # Detect bootloader type from live system source
-    bootloader_type = detect_bootloader_type()
+    bootloader_type = detect_bootloader_type(os.path.join(root_mount, "minios"))
 
     log_cb(_("Detected bootloader type: {type}").format(type=bootloader_type))
 
     if bootloader_type == 'grub-only':
         install_grub_only(device, primary, efi, progress_cb, log_cb, root_mount)
+    elif external_source:
+        # Execute the host's tool, never a program from an alternate ISO.
+        executable = shutil.which("extlinux")
+        if not executable:
+            raise RuntimeError(_("Host extlinux is required for this source."))
+        directory = os.path.join(root_mount, "minios", "boot", "syslinux")
+        subprocess.run([executable, "--install", directory], check=True)
+        _write_mbr(device, directory, log_cb)
+        _set_active_partition(device, primary, log_cb)
     elif bootloader_type == 'syslinux-native':
         install_syslinux_native(device, primary, efi, progress_cb, log_cb, root_mount)
     else:  # syslinux-grub (default)
@@ -112,28 +121,36 @@ def install_grub_only(device: str, primary: str, efi: Optional[str],
     # core.img is embedded in the post-MBR gap. Never overwrite partition data
     # if an image has a larger core than the actual first-partition gap.
     try:
-        start_sector = int(subprocess.check_output(["lsblk", "-n", "-o", "START", primary], universal_newlines=True).strip())
-        sector_size = int(subprocess.check_output(["lsblk", "-n", "-o", "LOG-SEC", device], universal_newlines=True).strip())
-    except (ValueError, subprocess.CalledProcessError):
+        rows = subprocess.check_output(["lsblk", "-nr", "-o", "TYPE,START", device], universal_newlines=True)
+        start_sector = min(int(row.split()[1]) for row in rows.splitlines() if row.split()[:1] == ["part"])
+        sector_size = int(subprocess.check_output(["lsblk", "-dn", "-o", "LOG-SEC", device], universal_newlines=True).strip())
+    except (IndexError, ValueError, subprocess.CalledProcessError):
         raise RuntimeError(_("Cannot determine the MBR embedding area for GRUB core.img."))
-    embedding_bytes = max(0, start_sector * sector_size - 512)
-    if os.path.getsize(core_img) > embedding_bytes:
+    if sector_size != 512:
+        raise RuntimeError(_("The BIOS bootloader requires 512-byte logical sectors."))
+    embedding_bytes = max(0, (start_sector - 1) * 512)
+    if not 0 < os.path.getsize(core_img) <= embedding_bytes:
         raise RuntimeError(_("GRUB core.img does not fit in the post-MBR embedding area."))
 
     try:
-        # Install boot.img to MBR (first 440 bytes)
-        subprocess.check_call([
-            'dd', 'bs=440', 'count=1', 'conv=notrunc',
-            f'if={boot_img}', f'of={device}'
-        ], stderr=subprocess.DEVNULL)
-        log_cb(_("Installed GRUB boot.img to MBR"))
-
-        # Install core.img after MBR
-        subprocess.check_call([
-            'dd', 'bs=512', 'seek=1', 'conv=notrunc',
-            f'if={core_img}', f'of={device}'
-        ], stderr=subprocess.DEVNULL)
-        log_cb(_("Installed GRUB core.img"))
+        with open(core_img, "rb") as stream:
+            core = stream.read(min(embedding_bytes, 16 * 1024 * 1024) + 1)
+        with open(boot_img, "rb") as stream:
+            boot = stream.read(440)
+        if len(boot) != 440 or len(core) != os.path.getsize(core_img) or len(core) > embedding_bytes:
+            raise RuntimeError(_("Invalid BIOS boot image size."))
+        with open(device, "r+b", buffering=0) as disk:
+            disk.seek(512)
+            if disk.write(core) != len(core):
+                raise RuntimeError(_("Short write of GRUB core image."))
+            os.fsync(disk.fileno())
+            disk.seek(512)
+            if disk.read(len(core)) != core:
+                raise RuntimeError(_("GRUB core image verification failed."))
+            disk.seek(0)
+            if disk.write(boot) != len(boot):
+                raise RuntimeError(_("Short write of GRUB boot record."))
+            os.fsync(disk.fileno())
 
         # Set active partition if needed
         if device != primary:

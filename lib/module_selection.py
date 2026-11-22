@@ -105,9 +105,9 @@ def module_size_bytes(
     return total
 
 
-def calculate_module_sizes(module_names: Iterable[str], install_mode: str = "live") -> dict:
+def calculate_module_sizes(module_names: Iterable[str], install_mode: str = "live", minios_source=None) -> dict:
     """Calculate module sizes once so callers can cache the potentially slow scan."""
-    return {name: module_size_bytes(name, install_mode=install_mode) for name in module_names}
+    return {name: module_size_bytes(name, install_mode=install_mode, minios_source=minios_source) for name in module_names}
 
 
 def selected_modules_size_bytes(selected_modules: Iterable[str], module_sizes: dict) -> Optional[int]:
@@ -117,13 +117,13 @@ def selected_modules_size_bytes(selected_modules: Iterable[str], module_sizes: d
     return sum(sizes)
 
 
-def payload_size_bytes(selected_modules: Iterable[str], install_mode: str = "live") -> Optional[int]:
+def payload_size_bytes(selected_modules: Iterable[str], install_mode: str = "live", minios_source=None) -> Optional[int]:
     """Measure all selected payload, including live boot and metadata assets."""
     selected = set(selected_modules)
     if install_mode != "live":
         sizes = calculate_module_sizes(selected, install_mode=install_mode)
         return selected_modules_size_bytes(selected, sizes)
-    for source in LIVE_MINIOS_CANDIDATES:
+    for source in ([minios_source] if minios_source else LIVE_MINIOS_CANDIDATES):
         if not os.path.isdir(source):
             continue
         total = 0
@@ -146,13 +146,13 @@ def payload_size_bytes(selected_modules: Iterable[str], install_mode: str = "liv
     return None
 
 
-def payload_overhead_bytes(module_names: Iterable[str], install_mode: str = "live") -> Optional[int]:
+def payload_overhead_bytes(module_names: Iterable[str], install_mode: str = "live", minios_source=None) -> Optional[int]:
     """Return non-module live assets that every selected installation needs."""
     if install_mode != "live":
         return 0
     names = list(module_names)
-    total = payload_size_bytes(names, install_mode=install_mode)
-    modules = selected_modules_size_bytes(names, calculate_module_sizes(names, install_mode=install_mode))
+    total = payload_size_bytes(names, install_mode=install_mode, minios_source=minios_source)
+    modules = selected_modules_size_bytes(names, calculate_module_sizes(names, install_mode=install_mode, minios_source=minios_source))
     if total is None or modules is None:
         return None
     return max(0, total - modules)
@@ -184,8 +184,8 @@ def system_module_names(module_names: List[str], minios_source: Optional[str] = 
     return list(module_names)
 
 
-def required_prefix_count(module_names: List[str]) -> int:
-    module_names = system_module_names(module_names)
+def required_prefix_count(module_names: List[str], minios_source=None) -> int:
+    module_names = system_module_names(module_names, minios_source)
     for index, name in enumerate(module_names):
         if "kernel" in name.lower():
             return index + 1

@@ -1,3 +1,18 @@
+minios-installer (3.8.0) unstable; urgency=medium
+
+  * Install MiniOS Live in a directory on an existing data partition without
+    resizing or formatting it. Require separate confirmation to replace an
+    existing /minios tree, including its saved sessions and user modules.
+  * Accept an alternate Live ISO in the wizard and with minios-deploy --source.
+    Protect its backing disk and verify copied files by content before boot setup.
+  * Show and revalidate the planned partition and boot changes. Preserve the
+    previous firmware default on a shared ESP and use a verified GRUB menu
+    hook for supported BIOS installations alongside Linux.
+  * Bind the installed GRUB configuration to its filesystem, including native
+    installations with a separate /boot.
+
+ -- crims0n <crims0n@minios.dev>  Sun, 22 Nov 2026 03:17:17 +0300
+
 minios-installer (3.7.5) unstable; urgency=medium
 
   * Compose a clean native-install dpkg status from only the selected module

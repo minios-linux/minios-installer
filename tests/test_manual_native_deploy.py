@@ -235,7 +235,8 @@ def test_manual_preflight_stages_boot_packages_even_when_live_host_has_them():
         native_deploy._refresh_manual_preflight(state, plan)
 
     assert state.package_cache_path == '/cache'
-    assert 'grub-pc' in stage.call_args[0][0]
+    assert 'grub-pc-bin' in stage.call_args[0][0]
+    assert 'grub-pc' not in stage.call_args[0][0]
     assert 'grub-common' in stage.call_args[0][0]
 
 

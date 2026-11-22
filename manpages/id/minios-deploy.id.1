@@ -26,6 +26,25 @@ menulis ke disk. Gunakan \fB\-\-dry\-run\fP untuk melihat pratinjau perintah tan
 melakukan perubahan.
 .SH "OPSI INSTALASI"
 .TP
+\fB\-\-placement directory \-\-data\-partuuid UUID\fP
+Instal Live di /minios pada partisi data yang sudah ada dan dipilih. Argumen
+perangkat tetap mengidentifikasi disk induknya. Pertahankan tabel partisi,
+sistem berkas, label, dan semua berkas di luar instalasi MiniOS. Entri menu
+boot atau berkas EFI ditambahkan secara terpisah seperti yang ditunjukkan
+dalam rencana.
+.TP
+\fB\-\-replace\-directory\fP
+Dengan penempatan direktori, secara eksplisit mengizinkan penghapusan dan
+penggantian seluruh pohon /minios yang ada, termasuk sesi yang disimpan dan
+modul kustom. Tanpa opsi ini, pohon yang sudah ada dianggap sebagai
+kesalahan. Ini bukan pembaruan.
+.TP
+\fB\-\-source ISO\fP
+Mode Live, untuk perencanaan dan instalasi. Gunakan ISO MiniOS pada disk
+lokal yang dapat diidentifikasi secara terpisah. Installer akan me\-mount ISO
+tersebut dalam mode baca\-saja; modul, berkas boot, dan kapabilitas initramfs
+dari ISO menentukan proses instalasi.
+.TP
 \fB\-\-mode live|native\fP
 Mode instalasi. Default: live. Pada image live tanpa kontrak instalasi
 native yang diperlukan, hanya live yang diterima; mode native disembunyikan

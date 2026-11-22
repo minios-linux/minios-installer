@@ -1,0 +1,62 @@
+machine minios {
+    cpus: 2
+    ram: 4Gb
+    iso: { source: "${ISO}" }
+    disk main: {
+        size: 10Gb
+        bus: "ide"
+    }
+    video main: { adapter_type: "qxl" }
+}
+
+test install_directory {
+    minios {
+        start
+        wait "Standard" timeout 4m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        press LeftAlt + F10
+        type "if sudo -n bash /run/initramfs/memory/data/qa/seed-bios.sh directory; then printf 'QA_%s_OK\\n' INSTALL; else printf 'QA_%s_FAIL\\n' INSTALL; fi"
+        press Enter
+        wait "QA_INSTALL_OK" || "QA_INSTALL_FAIL" timeout 15m
+        screenshot "${SHOT_DIR}/install.png"
+        if (check "QA_INSTALL_OK") {
+            stop
+            unplug dvd
+        } else {
+            abort "The seed, plan, dry run, installation or disk invariant check failed."
+        }
+    }
+}
+
+test boot_previous: install_directory {
+    minios {
+        start
+        wait "Previous Linux" timeout 2m
+        press Enter
+        wait "Standard" timeout 4m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "grep -qw dualqa.previous /proc/cmdline && test -f /run/initramfs/memory/data/previous/00-core-amd64.sb && test ! -e /run/initramfs/memory/data/qa && printf 'QA_%s_OK\\n' PREVIOUS"
+        press Enter
+        wait "QA_PREVIOUS_OK" timeout 30s
+        screenshot "${SHOT_DIR}/previous.png"
+    }
+}
+
+test boot_minios: install_directory {
+    minios {
+        start
+        wait "Previous Linux" timeout 2m
+        press Down, Enter
+        wait "Start MiniOS" timeout 30s
+        press Enter
+        wait "Standard" timeout 4m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "d=/run/initramfs/memory/data; u=$(lsblk -dnro UUID /dev/disk/by-label/PREVLINUX); test -n \"$u\" && grep -Fqw \"from=/minios/system-$u\" /proc/cmdline && test -f \"$d/minios/system-$u/00-core-amd64.sb\" && test ! -e \"$d/qa\" && printf 'QA_%s_OK\\n' MINIOS"
+        press Enter
+        wait "QA_MINIOS_OK" timeout 30s
+        screenshot "${SHOT_DIR}/minios.png"
+    }
+}

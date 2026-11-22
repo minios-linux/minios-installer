@@ -314,7 +314,7 @@ class TestMiniOSDeploy:
              patch('minios_deploy._module_space_requirement', return_value=(['00-core.sb'], 4096)) as requirement, \
              patch('minios_deploy.run_live_install') as run:
             assert minios_deploy.cmd_install(args) == 0
-        assert requirement.call_args[0] == ('live', '', 2048)
+        assert requirement.call_args[0] == ('live', '', 2048, None)
         state = run.call_args[0][0]
         assert state.persistence_mode == 'raw'
         assert state.persistence_encryption == 'luks'
@@ -673,6 +673,7 @@ class TestMiniOSDeploy:
         (target / 'boot/efi').mkdir(parents=True)
 
         with patch('native_deploy.get_live_source_mount', return_value=str(source)), \
+             patch('native_deploy._mounted_grub_wrapper', return_value=native_deploy._grub_wrapper('ROOT-UUID', '/boot/grub')), \
              patch('native_deploy._blkid_value', return_value='ROOT-UUID'):
             native_deploy._install_efi_native_fallback(
                 str(target), '/dev/sda2', '/boot/vmlinuz-test', '/boot/initrd.img-test',
@@ -684,7 +685,7 @@ class TestMiniOSDeploy:
         assert 'initrd /boot/initrd.img-test' in grub_cfg
         assert (target / 'boot/efi/EFI/boot/bootx64.efi').read_bytes() == b'x64-shim'
         wrapper = (target / 'boot/efi/EFI/boot/grub.cfg').read_text(encoding='utf-8')
-        assert 'search --no-floppy --file --set=root /boot/grub/grub.cfg' in wrapper
+        assert 'search --no-floppy --fs-uuid --set=root ROOT-UUID' in wrapper
 
     def test_native_uefi_publication_preserves_foreign_tree(self, tmp_path):
         import native_deploy
@@ -720,6 +721,7 @@ class TestMiniOSDeploy:
 
         with patch('native_deploy.get_live_source_mount', return_value=str(source)), \
              patch('native_deploy._chroot'), \
+             patch('native_deploy._mounted_grub_wrapper', return_value=native_deploy._grub_wrapper('ROOT-UUID', '/boot/grub')), \
              patch('native_deploy._install_native_efi_boot_entry') as boot_entry:
             native_deploy._install_grub_native(
                 str(target), '/dev/sda', True, lambda *_: None, lambda _msg: None, False,
@@ -735,9 +737,9 @@ class TestMiniOSDeploy:
         assert not (target / 'boot/efi/EFI/debian/x86_64-efi').exists()
         assert 'configfile $prefix/grub.cfg' in (
             target / 'boot/efi/EFI/minios/grub.cfg').read_text(encoding='utf-8')
-        assert 'insmod ext2' in (
+        assert '--fs-uuid --set=root ROOT-UUID' in (
             target / 'boot/efi/EFI/minios/grub.cfg').read_text(encoding='utf-8')
-        assert 'configfile $prefix/grub.cfg' in (
+        assert 'configfile ($root)/EFI/minios/grub.cfg' in (
             target / 'boot/efi/EFI/debian/grub.cfg').read_text(encoding='utf-8')
         boot_entry.assert_called_once()
 
@@ -760,6 +762,7 @@ class TestMiniOSDeploy:
 
         with patch('native_deploy.get_live_source_mount', return_value=str(source)), \
              patch('native_deploy._chroot'), \
+             patch('native_deploy._mounted_grub_wrapper', return_value=native_deploy._grub_wrapper('ROOT-UUID', '/boot/grub')), \
              patch('native_deploy._install_native_efi_boot_entry') as boot_entry:
             native_deploy._install_grub_native(
                 str(target), '/dev/sda', True, lambda *_: None, lambda _msg: None, False,
@@ -909,17 +912,19 @@ class TestMiniOSDeploy:
     def test_native_uefi_boot_entry_uses_target_partition_and_minios_loader(self):
         import native_deploy
 
-        before = MagicMock(returncode=0, stdout='Boot0001* Windows Boot Manager\n')
+        before = MagicMock(returncode=0, stdout='BootOrder: 0001\nBoot0001* Windows Boot Manager\n')
         created = MagicMock(returncode=0, stdout='')
         after = MagicMock(
             returncode=0,
             stdout=(
-                'BootOrder: 0002,0001\n'
+                'BootOrder: 0001\n'
                 'Boot0001* Windows Boot Manager\n'
                 'Boot0002* MiniOS HD(1,GPT,esp-partuuid,0x800,0x1000)/File(\\EFI\\minios\\bootx64.efi)\n'
             ),
         )
-        with patch('native_deploy._chroot_capture', side_effect=[before, created, after]) as capture, \
+        final = MagicMock(returncode=0, stdout=after.stdout.replace('BootOrder: 0001\n', 'BootOrder: 0001,0002\n'))
+        with patch('native_deploy._chroot_capture', side_effect=[before, created, after, final]) as capture, \
+             patch('native_deploy._chroot') as set_order, \
              patch('native_deploy._efi_loader_name', return_value='bootx64.efi'), \
              patch('native_deploy.subprocess.check_output', return_value='esp-partuuid\n'), \
              patch('native_deploy.subprocess.run', return_value=MagicMock(
@@ -929,9 +934,10 @@ class TestMiniOSDeploy:
             )
 
         assert capture.call_args_list[1][0][1] == [
-            'efibootmgr', '--create', '--disk', '/dev/sda', '--part', '1',
+            'efibootmgr', '--create-only', '--disk', '/dev/sda', '--part', '1',
             '--label', 'MiniOS', '--loader', '\\EFI\\minios\\bootx64.efi',
         ]
+        assert set_order.call_args[0][1] == ['efibootmgr', '--bootorder', '0001,0002']
 
     def test_native_uefi_boot_entry_rejects_unrelated_new_entry_without_deleting_it(self):
         import native_deploy
@@ -1017,7 +1023,7 @@ class TestMiniOSDeploy:
              patch('native_deploy.subprocess.run', return_value=subprocess.CompletedProcess([], 0)), \
              patch('native_deploy.os.statvfs', return_value=filesystem), \
              patch('native_deploy.shutil.rmtree'):
-            with pytest.raises(RuntimeError, match='enough free space'):
+            with pytest.raises(RuntimeError, match=r'/dev/sda1: need [0-9]+ bytes, have 0'):
                 native_deploy._preflight_reused_efi_payload_path('/dev/sda1')
 
     def test_efi_payload_contract_accepts_trixie_x64_and_bookworm_ia32(self, tmp_path):

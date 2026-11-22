@@ -525,7 +525,8 @@ def test_native_multiboot_offline_is_blocked_before_disk_changes():
     state = InstallState(install_mode="native", target_device="/dev/sda", placement="free_space")
     plan = PartitionPlan(device="/dev/sda", use_gpt=False, wipe_disk=False, use_efi=False)
 
-    with patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
+    with patch.object(plan, "prepare_boot"), \
+         patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
          patch("native_deploy.scan_disk"), \
          patch("native_deploy.build_plan", return_value=plan), \
          patch("native_deploy._preflight_selected_kernel"), \
@@ -550,7 +551,8 @@ def test_native_download_failure_is_blocked_before_disk_changes():
     )
     plan = PartitionPlan(device="/dev/sda", use_gpt=False, wipe_disk=False, use_efi=False)
 
-    with patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
+    with patch.object(plan, "prepare_boot"), \
+         patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
          patch("native_deploy.scan_disk"), \
          patch("native_deploy.build_plan", return_value=plan), \
          patch("native_deploy._preflight_selected_kernel"), \

@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: minios-installer 3.7.5\n"
+"Project-Id-Version: minios-installer 3.8.0\n"
 "Report-Msgid-Bugs-To: support@minios.dev\n"
-"POT-Creation-Date: 2026-10-19 11:05+0300\n"
-"PO-Revision-Date: 2026-10-19 08:07+0000\n"
+"POT-Creation-Date: 2026-11-22 04:11+0300\n"
+"PO-Revision-Date: 2026-11-22 01:12+0000\n"
 "Last-Translator: crims0n <crims0n@minios.dev>, 2025.\n"
 "Language-Team: German <translation-team-de@lists.sourceforge.net>\n"
 "Language: de\n"
@@ -17,10 +17,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/bootloader_utils.py:67 lib/copy_utils.py:138 lib/copy_utils.py:140
-#: lib/live_deploy.py:218 lib/native_deploy.py:139 lib/native_deploy.py:229
+#: lib/bootloader_utils.py:67 lib/copy_utils.py:186 lib/copy_utils.py:188
+#: lib/live_deploy.py:219 lib/native_deploy.py:139 lib/native_deploy.py:229
 #: lib/partition_executor.py:36 lib/session_storage.py:141
-#: lib/session_storage.py:188
+#: lib/session_storage.py:191
 msgid "Installation canceled by user."
 msgstr "Installation vom Benutzer abgebrochen."
 
@@ -29,119 +29,135 @@ msgstr "Installation vom Benutzer abgebrochen."
 msgid "Detected bootloader type: {type}"
 msgstr "Erkannter Bootloader-Typ: {type}"
 
-#: lib/bootloader_utils.py:99 lib/native_deploy.py:1103
+#: lib/bootloader_utils.py:91
+msgid "Host extlinux is required for this source."
+msgstr "Host extlinux ist für diese Quelle erforderlich."
+
+#: lib/bootloader_utils.py:108 lib/native_deploy.py:1196
 msgid "Installing GRUB bootloader..."
 msgstr "GRUB-Bootloader wird installiert..."
 
-#: lib/bootloader_utils.py:107
+#: lib/bootloader_utils.py:116
 msgid "GRUB core.img not found in image"
 msgstr "GRUB core.img nicht im Abbild gefunden"
 
-#: lib/bootloader_utils.py:110
+#: lib/bootloader_utils.py:119
 msgid "GRUB boot.img not found in image"
 msgstr "GRUB boot.img nicht im Abbild gefunden"
 
-#: lib/bootloader_utils.py:118
+#: lib/bootloader_utils.py:128
 msgid "Cannot determine the MBR embedding area for GRUB core.img."
 msgstr "Der MBR-Einbettungsbereich für GRUB core.img kann nicht ermittelt werden."
 
-#: lib/bootloader_utils.py:121
+#: lib/bootloader_utils.py:130
+msgid "The BIOS bootloader requires 512-byte logical sectors."
+msgstr "Der BIOS-Bootloader benötigt logische Sektoren mit 512 Byte."
+
+#: lib/bootloader_utils.py:133
 msgid "GRUB core.img does not fit in the post-MBR embedding area."
 msgstr "GRUB core.img passt nicht in den Einbettungsbereich nach dem MBR."
 
-#: lib/bootloader_utils.py:129
-msgid "Installed GRUB boot.img to MBR"
-msgstr "GRUB boot.img im MBR installiert"
+#: lib/bootloader_utils.py:141
+msgid "Invalid BIOS boot image size."
+msgstr "Ungültige Größe des BIOS-Boot-Images."
 
-#: lib/bootloader_utils.py:136
-msgid "Installed GRUB core.img"
-msgstr "GRUB core.img installiert"
+#: lib/bootloader_utils.py:145
+msgid "Short write of GRUB core image."
+msgstr "Unvollständiges Schreiben des GRUB-Core-Images."
 
-#: lib/bootloader_utils.py:142
+#: lib/bootloader_utils.py:149
+msgid "GRUB core image verification failed."
+msgstr "Die Überprüfung des GRUB-Core-Images ist fehlgeschlagen."
+
+#: lib/bootloader_utils.py:152
+msgid "Short write of GRUB boot record."
+msgstr "Unvollständiges Schreiben des GRUB-Boot-Records."
+
+#: lib/bootloader_utils.py:159
 msgid "GRUB bootloader installation completed"
 msgstr "GRUB-Bootloader-Installation abgeschlossen"
 
-#: lib/bootloader_utils.py:145
+#: lib/bootloader_utils.py:162
 #, python-brace-format
 msgid "Error installing GRUB bootloader: {error}"
 msgstr "Fehler bei der Installation des GRUB-Bootloaders: {error}"
 
-#: lib/bootloader_utils.py:154
+#: lib/bootloader_utils.py:171
 msgid "Using native SYSLINUX bootloader"
 msgstr "Verwende nativen SYSLINUX-Bootloader"
 
-#: lib/bootloader_utils.py:155 lib/bootloader_utils.py:167
+#: lib/bootloader_utils.py:172 lib/bootloader_utils.py:184
 #, python-brace-format
 msgid "Entering bootloader directory: {boot_dir}"
 msgstr "Wechsle in Bootloader-Verzeichnis: {boot_dir}"
 
-#: lib/bootloader_utils.py:166
+#: lib/bootloader_utils.py:183
 msgid "Using SYSLINUX to load GRUB"
 msgstr "SYSLINUX wird verwendet, um GRUB zu laden"
 
-#: lib/bootloader_utils.py:177
+#: lib/bootloader_utils.py:194
 msgid "Installing EXTLINUX bootloader..."
 msgstr "EXTLINUX-Bootloader wird installiert..."
 
-#: lib/bootloader_utils.py:184 lib/native_deploy.py:492
+#: lib/bootloader_utils.py:201 lib/native_deploy.py:492
 #, python-brace-format
 msgid "EXTLINUX installer not found: {path}"
 msgstr "EXTLINUX-Installer nicht gefunden: {path}"
 
-#: lib/bootloader_utils.py:197
+#: lib/bootloader_utils.py:214
 #, python-brace-format
 msgid "Could not run EXTLINUX from the target filesystem: {error}"
 msgstr "EXTLINUX konnte nicht vom Ziel-Dateisystem ausgeführt werden: {error}"
 
-#: lib/bootloader_utils.py:207
+#: lib/bootloader_utils.py:224
 #, python-brace-format
 msgid "EXTLINUX install failed (code {code}); retrying from a temporary executable."
 msgstr "EXTLINUX-Installation fehlgeschlagen (Code {code}); erneuter Versuch mit einer temporären ausführbaren Datei."
 
-#: lib/bootloader_utils.py:225
+#: lib/bootloader_utils.py:242
 #, python-brace-format
 msgid "Error installing boot loader (code {code})."
 msgstr "Fehler beim Installieren des Bootloaders (Code {code})."
 
-#: lib/bootloader_utils.py:226
+#: lib/bootloader_utils.py:243
 #, python-brace-format
 msgid "Ran extlinux installer (code {code})."
 msgstr "extlinux-Installer ausgeführt (Code {code})."
 
-#: lib/bootloader_utils.py:233
+#: lib/bootloader_utils.py:250
 msgid "EXTLINUX bootloader installation completed"
 msgstr "EXTLINUX-Bootloader-Installation abgeschlossen"
 
-#: lib/bootloader_utils.py:263
+#: lib/bootloader_utils.py:280
 #, python-brace-format
 msgid "Wrote MBR to {device}."
 msgstr "MBR auf {device} geschrieben."
 
-#: lib/bootloader_utils.py:277
+#: lib/bootloader_utils.py:294
 #, python-brace-format
 msgid "Could not extract partition number from {primary}"
 msgstr "Konnte Partitionsnummer aus {primary} nicht extrahieren"
 
-#: lib/bootloader_utils.py:282
+#: lib/bootloader_utils.py:299
 msgid "sfdisk not found; required to set the active partition for BIOS installs. Install the util-linux package."
 msgstr "sfdisk nicht gefunden; erforderlich, um die aktive Partition für BIOS-Installationen zu setzen. Bitte das util-linux-Paket installieren."
 
-#: lib/bootloader_utils.py:293
+#: lib/bootloader_utils.py:310
 #, python-brace-format
 msgid "sfdisk timed out while setting active partition on {device}"
 msgstr "sfdisk hat beim Setzen der aktiven Partition auf {device} ein Timeout verursacht"
 
-#: lib/bootloader_utils.py:295
+#: lib/bootloader_utils.py:312
 #, python-brace-format
 msgid "Failed to run sfdisk: {error}"
 msgstr "Fehler beim Ausführen von sfdisk: {error}"
 
-#: lib/bootloader_utils.py:306
+#: lib/bootloader_utils.py:323
 #, python-brace-format
 msgid "Failed to set active (bootable) partition {primary} on {device} (sfdisk exit code {code}). BIOS firmware may not boot this disk."
 msgstr "Konnte aktive (bootfähige) Partition {primary} auf {device} nicht setzen (sfdisk Exit-Code {code}). BIOS-Firmware startet möglicherweise dieses Laufwerk nicht."
 
-#: lib/bootloader_utils.py:311
+#: lib/bootloader_utils.py:328
 #, python-brace-format
 msgid "Set partition active: {primary}"
 msgstr "Partition als aktiv gesetzt: {primary}"
@@ -184,157 +200,321 @@ msgstr "Overlay-Zusammenführung fehlgeschlagen, stattdessen wird ein neues Bund
 msgid "Failed to create clean merged root from MiniOS bundles: {error}"
 msgstr "Konnte kein sauberes, zusammengeführtes Root aus MiniOS-Bundles erstellen: {error}"
 
-#: lib/copy_utils.py:149
+#: lib/copy_utils.py:98
+msgid "Invalid installation directory."
+msgstr "Ungültiges Installationsverzeichnis."
+
+#: lib/copy_utils.py:100
+msgid "Invalid Live filesystem label."
+msgstr "Ungültiges Live-Dateisystem-Label."
+
+#: lib/copy_utils.py:107
+msgid "The source has no Live GRUB menu."
+msgstr "Die Quelle enthält kein Live-GRUB-Menü."
+
+#: lib/copy_utils.py:117
+msgid "The source already specifies a Live data location."
+msgstr "Die Quelle gibt bereits einen Live-Datenspeicherort an."
+
+#: lib/copy_utils.py:129
+msgid "Live menu verification failed."
+msgstr "Die Überprüfung des Live-Menüs ist fehlgeschlagen."
+
+#: lib/copy_utils.py:131
+msgid "No supported Live kernel entries were found."
+msgstr "Es wurden keine unterstützten Live-Kernel-Einträge gefunden."
+
+#: lib/copy_utils.py:197
 msgid "Copying MiniOS files: "
 msgstr "MiniOS-Dateien werden kopiert: "
 
-#: lib/copy_utils.py:151
+#: lib/copy_utils.py:200
+#, python-brace-format
+msgid "Copied file failed SHA-256 verification: {path}"
+msgstr "Die kopierte Datei hat die SHA-256-Prüfung nicht bestanden: {path}"
+
+#: lib/copy_utils.py:201
 msgid "Copied file: "
 msgstr "Datei kopiert: "
 
-#: lib/copy_utils.py:165
+#: lib/copy_utils.py:215
 msgid "Created directory: "
 msgstr "Verzeichnis erstellt: "
 
-#: lib/copy_utils.py:189
+#: lib/copy_utils.py:239
 msgid "Copied EFI file: "
 msgstr "EFI-Datei kopiert: "
 
-#: lib/copy_utils.py:206
+#: lib/copy_utils.py:256
 #, python-brace-format
 msgid "EFI fallback payload is not supported for this architecture: {architecture}"
 msgstr "EFI-Fallback-Payload wird für diese Architektur nicht unterstützt: {architecture}"
 
-#: lib/copy_utils.py:220
+#: lib/copy_utils.py:270
 #, python-brace-format
 msgid "EFI fallback loader is missing or empty: EFI/BOOT/{loader}"
 msgstr "EFI-Fallback-Loader fehlt oder ist leer: EFI/BOOT/{loader}"
 
-#: lib/copy_utils.py:228
+#: lib/copy_utils.py:278
 msgid "EFI fallback payload contains an empty file."
 msgstr "EFI-Fallback-Payload enthält eine leere Datei."
 
-#: lib/copy_utils.py:231
+#: lib/copy_utils.py:281
 msgid "EFI fallback payload cannot be measured."
 msgstr "EFI-Fallback-Payload kann nicht gemessen werden."
 
-#: lib/copy_utils.py:233
+#: lib/copy_utils.py:283
 msgid "EFI fallback payload is absent or empty."
 msgstr "EFI-Fallback-Payload fehlt oder ist leer."
 
-#: lib/copy_utils.py:245
+#: lib/copy_utils.py:295
 msgid "EFI fallback payload copy verification failed."
 msgstr "Überprüfung der EFI-Fallback-Payload-Kopie fehlgeschlagen."
 
-#: lib/copy_utils.py:422
+#: lib/copy_utils.py:472
 #, python-brace-format
 msgid "Warning: No translations found for {lang}, using English fallback"
 msgstr "Warnung: Keine Übersetzungen für {lang} gefunden, verwende englischen Fallback"
 
-#: lib/copy_utils.py:428
+#: lib/copy_utils.py:478
 msgid "Error: grub.template.cfg template not found"
 msgstr "Fehler: grub.template.cfg-Vorlage nicht gefunden"
 
-#: lib/copy_utils.py:468
+#: lib/copy_utils.py:518
 #, python-brace-format
 msgid "Using localized theme: {theme}"
 msgstr "Lokales Theme wird verwendet: {theme}"
 
-#: lib/copy_utils.py:470
+#: lib/copy_utils.py:520
 #, python-brace-format
 msgid "Localized theme not found for {lang}, using default"
 msgstr "Lokales Theme für {lang} nicht gefunden, Standard wird verwendet"
 
-#: lib/copy_utils.py:484
+#: lib/copy_utils.py:534
 #, python-brace-format
 msgid "Generated localized GRUB config for {lang}"
 msgstr "Lokalisierte GRUB-Konfiguration für {lang} erstellt"
 
-#: lib/copy_utils.py:488
+#: lib/copy_utils.py:538
 #, python-brace-format
 msgid "Error generating localized GRUB config: {error}"
 msgstr "Fehler beim Erzeugen der lokalisierten GRUB-Konfiguration: {error}"
 
-#: lib/copy_utils.py:506
+#: lib/copy_utils.py:556
 msgid "SYSLINUX directory not found, skipping SYSLINUX configuration"
 msgstr "SYSLINUX-Verzeichnis nicht gefunden, SYSLINUX-Konfiguration wird übersprungen"
 
-#: lib/copy_utils.py:515 lib/copy_utils.py:519
+#: lib/copy_utils.py:565 lib/copy_utils.py:569
 msgid "Using multilingual SYSLINUX menu"
 msgstr "Mehrsprachiges SYSLINUX-Menü wird verwendet"
 
-#: lib/copy_utils.py:517
+#: lib/copy_utils.py:567
 msgid "Error copying multilingual SYSLINUX config: "
 msgstr "Fehler beim Kopieren der mehrsprachigen SYSLINUX-Konfiguration: "
 
-#: lib/copy_utils.py:539
+#: lib/copy_utils.py:589
 msgid "Using localized SYSLINUX configuration for: "
 msgstr "Lokalisierte SYSLINUX-Konfiguration wird verwendet für: "
 
-#: lib/copy_utils.py:541
+#: lib/copy_utils.py:591
 msgid "Error processing localized SYSLINUX config: "
 msgstr "Fehler bei der Verarbeitung der lokalisierten SYSLINUX-Konfiguration: "
 
-#: lib/copy_utils.py:556
+#: lib/copy_utils.py:606
 msgid "Localized SYSLINUX config not found for "
 msgstr "Lokalisierte SYSLINUX-Konfiguration nicht gefunden für "
 
-#: lib/copy_utils.py:556
+#: lib/copy_utils.py:606
 msgid ", using English"
 msgstr ", Englisch wird verwendet"
 
-#: lib/copy_utils.py:558
+#: lib/copy_utils.py:608
 msgid "Error processing English SYSLINUX config: "
 msgstr "Fehler bei der Verarbeitung der englischen SYSLINUX-Konfiguration: "
 
-#: lib/copy_utils.py:560
+#: lib/copy_utils.py:610
 msgid "Warning: No localized SYSLINUX configurations found"
 msgstr "Warnung: Keine lokalisierten SYSLINUX-Konfigurationen gefunden"
 
-#: lib/copy_utils.py:562
+#: lib/copy_utils.py:612
 msgid "SYSLINUX lang directory not found, keeping default configuration"
 msgstr "SYSLINUX-Sprachverzeichnis nicht gefunden, Standardkonfiguration bleibt erhalten"
 
-#: lib/copy_utils.py:576
+#: lib/copy_utils.py:626
 msgid "GRUB directory not found, skipping GRUB boot menu configuration"
 msgstr "GRUB-Verzeichnis nicht gefunden, GRUB-Bootmenü-Konfiguration wird übersprungen"
 
-#: lib/copy_utils.py:584
+#: lib/copy_utils.py:634
 msgid "multilingual menu"
 msgstr "mehrsprachiges Menü"
 
-#: lib/copy_utils.py:588
+#: lib/copy_utils.py:638
 #, python-brace-format
 msgid "Applied {config} GRUB boot menu from {source}"
 msgstr "{config} GRUB-Bootmenü aus {source} übernommen"
 
-#: lib/copy_utils.py:591
+#: lib/copy_utils.py:641
 #, python-brace-format
 msgid "Warning: {config} configuration file not found, keeping original grub.cfg"
 msgstr "Warnung: {config}-Konfigurationsdatei nicht gefunden, ursprüngliche grub.cfg bleibt erhalten"
 
-#: lib/copy_utils.py:597
+#: lib/copy_utils.py:647
 #, python-brace-format
 msgid "Generating localized GRUB menu for language: {lang}"
 msgstr "Erzeuge lokalisiertes GRUB-Menü für Sprache: {lang}"
 
-#: lib/copy_utils.py:600
+#: lib/copy_utils.py:650
 #, python-brace-format
 msgid "Applied {lang} GRUB boot menu"
 msgstr "{lang} GRUB-Bootmenü übernommen"
 
-#: lib/copy_utils.py:603
+#: lib/copy_utils.py:653
 #, python-brace-format
 msgid "Failed to generate {lang} config, falling back to template"
 msgstr "Erstellung der {lang}-Konfiguration fehlgeschlagen, Vorlage wird verwendet"
 
-#: lib/copy_utils.py:607
+#: lib/copy_utils.py:657
 msgid "Applied template GRUB boot menu as fallback"
 msgstr "Vorlagen-GRUB-Bootmenü als Fallback übernommen"
 
-#: lib/copy_utils.py:609
+#: lib/copy_utils.py:659
 msgid "Warning: No fallback configuration available, keeping original grub.cfg"
 msgstr "Warnung: Keine Fallback-Konfiguration verfügbar, ursprüngliche grub.cfg bleibt erhalten"
+
+#: lib/directory_install.py:79
+msgid "The selected partition must be unmounted."
+msgstr "Die ausgewählte Partition muss ausgehängt sein."
+
+#: lib/directory_install.py:120
+msgid "A conflicting name or alias for minios exists."
+msgstr "Ein widersprüchlicher Name oder Alias für minios ist vorhanden."
+
+#: lib/directory_install.py:122
+msgid "The existing minios path is not a regular directory."
+msgstr "Der vorhandene minios-Pfad ist kein reguläres Verzeichnis."
+
+#: lib/directory_install.py:130
+msgid "This filesystem does not support atomic replacement of minios. A new directory installation requires minios to be absent."
+msgstr "Dieses Dateisystem unterstützt keinen atomaren Austausch von minios. Für eine neue Verzeichnisinstallation muss minios nicht vorhanden sein."
+
+#: lib/directory_install.py:150 lib/directory_install.py:152
+msgid "Cannot verify atomic replacement of minios on the selected filesystem."
+msgstr "Der atomare Austausch von minios kann auf dem gewählten Dateisystem nicht verifiziert werden."
+
+#: lib/directory_install.py:180
+msgid "The installer recovery directory is not private."
+msgstr "Das Wiederherstellungsverzeichnis des Installers ist nicht privat."
+
+#: lib/directory_install.py:192
+msgid "The installer recovery mount does not match the selected NTFS partition."
+msgstr "Das Wiederherstellungs-Volume des Installers stimmt nicht mit der ausgewählten NTFS-Partition überein."
+
+#: lib/directory_install.py:197
+msgid "The installer recovery mountpoint is not a directory."
+msgstr "Der Wiederherstellungseinbindungspunkt des Installers ist kein Verzeichnis."
+
+#: lib/directory_install.py:212 lib/directory_install.py:215
+msgid "A conflicting or non-directory entry exists at an NTFS recovery path."
+msgstr "Am NTFS-Wiederherstellungspfad existiert ein Konflikt oder kein Verzeichnis."
+
+#: lib/directory_install.py:225
+msgid "Cannot determine the identity of the NTFS directory."
+msgstr "Die Identität des NTFS-Verzeichnisses kann nicht bestimmt werden."
+
+#: lib/directory_install.py:238 lib/directory_install.py:250
+msgid "The NTFS recovery record is invalid. No data was changed."
+msgstr "Der NTFS-Wiederherstellungsdatensatz ist ungültig. Es wurden keine Daten geändert."
+
+#: lib/directory_install.py:269
+msgid "An NTFS recovery path is already occupied. No existing entry was overwritten."
+msgstr "Ein NTFS-Wiederherstellungspfad ist bereits belegt. Kein vorhandener Eintrag wurde überschrieben."
+
+#: lib/directory_install.py:278
+msgid "The NTFS staging directory does not match the recovery record."
+msgstr "Das NTFS-Staging-Verzeichnis stimmt nicht mit dem Wiederherstellungsdatensatz überein."
+
+#: lib/directory_install.py:308
+#, python-brace-format
+msgid "The NTFS replacement state is ambiguous. Inspect {directory}; no staging data was removed."
+msgstr "Der NTFS-Ersatzstatus ist unklar. Prüfen Sie {directory}; es wurden keine Staging-Daten entfernt."
+
+#: lib/directory_install.py:322
+msgid "Unsupported partition identifier for NTFS recovery."
+msgstr "Nicht unterstützter Partitionsbezeichner für NTFS-Wiederherstellung."
+
+#: lib/directory_install.py:334
+msgid "Another installer is using the selected NTFS partition."
+msgstr "Ein anderer Installer verwendet die ausgewählte NTFS-Partition."
+
+#: lib/directory_install.py:340
+msgid "The selected partition changed before NTFS recovery."
+msgstr "Die ausgewählte Partition wurde vor der NTFS-Wiederherstellung geändert."
+
+#: lib/directory_install.py:352
+msgid "NTFS is missing minios and has unverified replacement staging. No data was changed; inspect it manually."
+msgstr "NTFS enthält kein minios und hat nicht verifizierte Ersatz-Staging-Daten. Es wurden keine Daten geändert; bitte manuell prüfen."
+
+#: lib/directory_install.py:360
+msgid "Select a direct data partition for Live directory installation."
+msgstr "Wählen Sie eine direkte Datenpartition für die Installation des Live-Verzeichnisses aus."
+
+#: lib/directory_install.py:363
+msgid "The specified data PARTUUID does not uniquely identify a supported partition on this disk."
+msgstr "Die angegebene Daten-PARTUUID identifiziert keine unterstützte Partition auf dieser Festplatte eindeutig."
+
+#: lib/directory_install.py:373
+msgid "Unsupported filesystem UUID."
+msgstr "Nicht unterstützte Dateisystem-UUID."
+
+#: lib/directory_install.py:384
+msgid "The minios directory already exists. Full replacement deletes its sessions, modules and personal files."
+msgstr "Das minios-Verzeichnis existiert bereits. Ein vollständiger Ersatz löscht Sitzungen, Module und persönliche Dateien."
+
+#: lib/directory_install.py:388
+msgid "Not enough free space to stage the new installation while retaining the old directory."
+msgstr "Nicht genügend freier Speicherplatz, um die neue Installation zu erstellen und das alte Verzeichnis zu behalten."
+
+#: lib/directory_install.py:408
+msgid "The selected data partition changed."
+msgstr "Die ausgewählte Datenpartition wurde geändert."
+
+#: lib/directory_install.py:418 lib/directory_install.py:431
+msgid "The existing minios directory changed. Review the plan again."
+msgstr "Das bestehende minios-Verzeichnis wurde geändert. Überprüfen Sie den Plan erneut."
+
+#: lib/directory_install.py:461 lib/directory_install.py:476
+#: lib/directory_install.py:482
+msgid "The destination changed during copying."
+msgstr "Das Ziel wurde während des Kopiervorgangs geändert."
+
+#: lib/directory_install.py:466
+msgid "The installation staging directory changed. No staging data was removed."
+msgstr "Das Staging-Verzeichnis der Installation wurde geändert. Es wurden keine Staging-Daten entfernt."
+
+#: lib/directory_install.py:471
+msgid "The directory publication was already attempted."
+msgstr "Die Veröffentlichung des Verzeichnisses wurde bereits versucht."
+
+#: lib/directory_install.py:488
+msgid "Cannot verify the retained minios directory."
+msgstr "Das beibehaltene minios-Verzeichnis kann nicht verifiziert werden."
+
+#: lib/directory_install.py:492 lib/directory_install.py:497
+msgid "Cannot verify the published minios directory."
+msgstr "Das veröffentlichte minios-Verzeichnis kann nicht verifiziert werden."
+
+#: lib/directory_install.py:504
+msgid "The minios directory was not published."
+msgstr "Das minios-Verzeichnis wurde nicht veröffentlicht."
+
+#: lib/directory_install.py:512
+msgid "The directory installation was not committed."
+msgstr "Die Verzeichnisinstallation wurde nicht übernommen."
+
+#: lib/directory_install.py:529
+#, python-brace-format
+msgid "The minios directory state is ambiguous. No staging data was removed from {directory}."
+msgstr "Der Status des minios-Verzeichnisses ist unklar. Es wurden keine Staging-Daten aus {directory} entfernt."
 
 #: lib/disk_utils.py:109
 msgid "Failed to detect device type"
@@ -461,7 +641,7 @@ msgstr "Primäre Partition konnte nicht erstellt werden auf "
 msgid "Failed to create EFI partition on "
 msgstr "EFI-Partition konnte nicht erstellt werden auf "
 
-#: lib/disk_utils.py:627 lib/disk_utils.py:641 lib/partition_executor.py:125
+#: lib/disk_utils.py:627 lib/disk_utils.py:641 lib/partition_executor.py:134
 msgid "Failed to set boot flag."
 msgstr "Boot-Flag konnte nicht gesetzt werden."
 
@@ -482,158 +662,246 @@ msgstr "Fehler beim Löschen von "
 msgid "Filesystem '{fs}' is not supported for native installs. Choose ext4, ext2, or btrfs."
 msgstr "Dateisystem '{fs}' wird für native Installationen nicht unterstützt. Bitte wählen Sie ext4, ext2 oder btrfs."
 
-#: lib/format_utils.py:85 lib/format_utils.py:88 lib/format_utils.py:90
+#: lib/format_utils.py:86 lib/format_utils.py:89 lib/format_utils.py:91
 msgid "Failed to format "
 msgstr "Formatierung von  fehlgeschlagen."
 
-#: lib/format_utils.py:94
+#: lib/format_utils.py:95
 msgid "Failed to format EFI "
 msgstr "Formatierung der EFI-Partition fehlgeschlagen."
 
-#: lib/live_deploy.py:348
+#: lib/grub_hook.py:31
+msgid "GRUB paths containing symbolic links cannot be modified safely."
+msgstr "GRUB-Pfade mit symbolischen Links können nicht sicher geändert werden."
+
+#: lib/grub_hook.py:35
+msgid "Unsupported GRUB file: "
+msgstr "Nicht unterstützte GRUB-Datei: "
+
+#: lib/grub_hook.py:43
+msgid "The existing GRUB partition must be unmounted."
+msgstr "Die vorhandene GRUB-Partition muss ausgehängt sein."
+
+#: lib/grub_hook.py:60
+msgid "The existing GRUB configuration does not load custom.cfg."
+msgstr "Die vorhandene GRUB-Konfiguration lädt custom.cfg nicht."
+
+#: lib/grub_hook.py:68
+msgid "The disk does not boot the recognized GRUB MBR."
+msgstr "Die Festplatte startet nicht das erkannte GRUB-MBR."
+
+#: lib/grub_hook.py:71
+msgid "Cannot verify the existing GRUB embedding area."
+msgstr "Der vorhandene GRUB-Einbettungsbereich kann nicht überprüft werden."
+
+#: lib/grub_hook.py:79
+msgid "The embedded GRUB image does not match the selected Linux installation."
+msgstr "Das eingebettete GRUB-Image passt nicht zur ausgewählten Linux-Installation."
+
+#: lib/grub_hook.py:88
+msgid "Unsupported BIOS disk geometry for existing GRUB integration."
+msgstr "Nicht unterstützte BIOS-Festplattengeometrie für die vorhandene GRUB-Integration."
+
+#: lib/grub_hook.py:91
+msgid "Cannot uniquely identify an existing Linux BIOS GRUB installation."
+msgstr "Eine vorhandene Linux-BIOS-GRUB-Installation kann nicht eindeutig identifiziert werden."
+
+#: lib/grub_hook.py:99
+msgid "Cannot verify the existing BIOS GRUB configuration."
+msgstr "Die vorhandene BIOS-GRUB-Konfiguration kann nicht überprüft werden."
+
+#: lib/grub_hook.py:106
+msgid "The GRUB partition changed after confirmation."
+msgstr "Die GRUB-Partition wurde nach der Bestätigung geändert."
+
+#: lib/grub_hook.py:110
+msgid "Existing boot configuration changed. The GRUB menu was not replaced."
+msgstr "Die bestehende Boot-Konfiguration wurde geändert. Das GRUB-Menü wurde nicht ersetzt."
+
+#: lib/live_deploy.py:349
 #, python-brace-format
 msgid "Unknown session persistence encryption: {encryption}"
 msgstr "Unbekannte Sitzungs-Persistenzverschlüsselung: {encryption}"
 
-#: lib/live_deploy.py:351
+#: lib/live_deploy.py:352
 #, python-brace-format
 msgid "Unknown compression codec for DynBlk: {compression}"
 msgstr "Unbekannter Komprimierungs-Codec für DynBlk: {compression}"
 
-#: lib/live_deploy.py:355
+#: lib/live_deploy.py:356
 msgid "Session encryption requires a persistence storage mode."
 msgstr "Sitzungsverschlüsselung erfordert einen Persistenz-Speichermodus."
 
-#: lib/live_deploy.py:357 lib/live_deploy.py:370
+#: lib/live_deploy.py:358 lib/live_deploy.py:371
 msgid "DynBlk compression requires DynBlk session storage."
 msgstr "DynBlk-Komprimierung erfordert DynBlk-Sitzungsspeicher."
 
-#: lib/live_deploy.py:360
+#: lib/live_deploy.py:361
 msgid "Session persistence is available only for live installations."
 msgstr "Sitzungspersistenz ist nur bei Live-Installationen verfügbar."
 
-#: lib/live_deploy.py:362
+#: lib/live_deploy.py:363
 #, python-brace-format
 msgid "Unknown session persistence mode: {mode}"
 msgstr "Unbekannter Sitzungspersistenzmodus: {mode}"
 
-#: lib/live_deploy.py:365 lib/session_storage.py:94
+#: lib/live_deploy.py:366 lib/session_storage.py:94
 msgid "DynBlk and VMDK session storage are unavailable while Secure Boot is enabled."
 msgstr "DynBlk und VMDK-Sitzungsspeicher sind nicht verfügbar, solange Secure Boot aktiviert ist."
 
-#: lib/live_deploy.py:368
+#: lib/live_deploy.py:369
 msgid "LUKS encryption is unavailable for this session storage mode."
 msgstr "LUKS-Verschlüsselung ist für diesen Sitzungs-Speichermodus nicht verfügbar."
 
-#: lib/live_deploy.py:372
+#: lib/live_deploy.py:373
 msgid "DynBlk compression is unavailable with LUKS encryption."
 msgstr "DynBlk-Komprimierung ist mit LUKS-Verschlüsselung nicht verfügbar."
 
-#: lib/live_deploy.py:376
+#: lib/live_deploy.py:377
 #, python-brace-format
 msgid "DynBlk compression {compression} is not supported by the running kernel/initrd."
 msgstr "DynBlk-Komprimierung {compression} wird vom laufenden Kernel/initrd nicht unterstützt."
 
-#: lib/live_deploy.py:381
+#: lib/live_deploy.py:382
 #, python-brace-format
 msgid "DynBlk compression {compression} is not supported by the kernel/initrd in this MiniOS image."
 msgstr "DynBlk-Komprimierung {compression} wird vom Kernel/initrd in diesem MiniOS-Abbild nicht unterstützt."
 
-#: lib/live_deploy.py:385
+#: lib/live_deploy.py:386
 msgid "Native session storage requires a POSIX-compatible filesystem."
 msgstr "Für die native Sitzungspeicherung ist ein POSIX-kompatibles Dateisystem erforderlich."
 
-#: lib/live_deploy.py:388
+#: lib/live_deploy.py:389
 msgid "Container persistence requires a size greater than zero."
 msgstr "Container-Persistenz erfordert eine Größe größer als null."
 
-#: lib/live_deploy.py:391
+#: lib/live_deploy.py:392
 msgid "DynBlk session storage is not supported by this MiniOS image. Choose another session storage mode."
 msgstr "DynBlk-Sitzungsspeicher wird von diesem MiniOS-Abbild nicht unterstützt. Wählen Sie einen anderen Sitzungsspeichermodus."
 
-#: lib/live_deploy.py:393
+#: lib/live_deploy.py:394
 msgid "VMDK sessions are not supported by the initrd in this MiniOS image."
 msgstr "VMDK-Sitzungen werden vom initrd in diesem MiniOS-Abbild nicht unterstützt."
 
-#: lib/live_deploy.py:395
+#: lib/live_deploy.py:396
 msgid "Encrypted session storage is not supported by this MiniOS image. Choose another session storage mode."
 msgstr "Verschlüsselte Sitzungspeicherung wird von diesem MiniOS-Image nicht unterstützt. Wählen Sie einen anderen Sitzungsspeichermodus."
 
-#: lib/live_deploy.py:406
+#: lib/live_deploy.py:407
 msgid "Manual partitioning plans are not executable yet."
 msgstr "Manuelle Partitionierungspläne sind noch nicht ausführbar."
 
-#: lib/live_deploy.py:408 lib/native_deploy.py:2069 lib/native_deploy.py:2073
+#: lib/live_deploy.py:409 lib/native_deploy.py:2179 lib/native_deploy.py:2183
 msgid "No target device selected."
 msgstr "Kein Zielgerät ausgewählt."
 
-#: lib/live_deploy.py:417
+#: lib/live_deploy.py:421
 msgid "Cannot find MiniOS image."
 msgstr "MiniOS-Abbild konnte nicht gefunden werden."
 
-#: lib/live_deploy.py:430 lib/native_deploy.py:1446 lib/native_deploy.py:2156
+#: lib/live_deploy.py:441
+msgid "Native session storage needs a POSIX filesystem."
+msgstr "Der native Sitzungspeicher benötigt ein POSIX-Dateisystem."
+
+#: lib/live_deploy.py:450
+msgid "Install extlinux on the running system before preparing BIOS media from another ISO."
+msgstr "Installieren Sie extlinux auf dem laufenden System, bevor Sie BIOS-Medien aus einem anderen ISO vorbereiten."
+
+#: lib/live_deploy.py:461 lib/native_deploy.py:1550 lib/native_deploy.py:2272
 msgid "Preparing target disk..."
 msgstr "Zieldatenträger wird vorbereitet..."
 
-#: lib/live_deploy.py:444 lib/native_deploy.py:1452 lib/native_deploy.py:2160
+#: lib/live_deploy.py:483 lib/native_deploy.py:1556 lib/native_deploy.py:2276
 msgid "Dry run complete."
 msgstr "Testlauf abgeschlossen."
 
-#: lib/live_deploy.py:481
+#: lib/live_deploy.py:520
 msgid "Copying MiniOS files..."
 msgstr "MiniOS-Dateien werden kopiert..."
 
-#: lib/live_deploy.py:498
+#: lib/live_deploy.py:561
+msgid "The approved EFI system partition is not mounted."
+msgstr "Die zugelassene EFI-Systempartition ist nicht eingehängt."
+
+#: lib/live_deploy.py:570
 msgid "Copying EFI files to ESP..."
 msgstr "EFI-Dateien werden auf die ESP kopiert..."
 
-#: lib/live_deploy.py:502
+#: lib/live_deploy.py:574
 msgid "Copying EFI files to root..."
 msgstr "EFI-Dateien werden ins Root-Verzeichnis kopiert..."
 
-#: lib/live_deploy.py:511
+#: lib/live_deploy.py:586
 msgid "Installing BIOS bootloader..."
 msgstr "BIOS-Bootloader wird installiert..."
 
-#: lib/live_deploy.py:522
+#: lib/live_deploy.py:598
 msgid "UEFI install: EFI files copied; no BIOS bootloader written."
 msgstr "UEFI-Installation: EFI-Dateien kopiert; kein BIOS-Bootloader geschrieben."
 
-#: lib/live_deploy.py:526 lib/native_deploy.py:1498 lib/native_deploy.py:2207
+#: lib/live_deploy.py:603 lib/native_deploy.py:1602 lib/native_deploy.py:2325
 msgid "Unmounting disk..."
 msgstr "Datenträger wird ausgehängt..."
 
-#: lib/live_deploy.py:529 lib/live_deploy.py:543 lib/native_deploy.py:1509
-#: lib/native_deploy.py:2210 lib/native_deploy.py:2218
+#: lib/live_deploy.py:608 lib/live_deploy.py:630 lib/native_deploy.py:1613
+#: lib/native_deploy.py:2328 lib/native_deploy.py:2338
 msgid "Cleaned up target mounts."
 msgstr "Ziel-Einbindungen wurden bereinigt."
 
-#: lib/live_deploy.py:532 lib/native_deploy.py:1503 lib/native_deploy.py:2212
+#: lib/live_deploy.py:611 lib/native_deploy.py:1607 lib/native_deploy.py:2330
 msgid "Installation complete!"
 msgstr "Installation abgeschlossen!"
 
-#: lib/live_deploy.py:545 lib/native_deploy.py:1511 lib/native_deploy.py:2220
+#: lib/live_deploy.py:632 lib/native_deploy.py:1615 lib/native_deploy.py:2340
 #, python-brace-format
 msgid "Warning: failed to unmount target: {error}"
 msgstr "Warnung: Ziel konnte nicht ausgehängt werden: {error}"
 
-#: lib/main_installer.py:117
+#: lib/live_iso.py:21
+msgid "Choose a regular ISO image."
+msgstr "Wählen Sie ein reguläres ISO-Image aus."
+
+#: lib/live_iso.py:34
+msgid "The ISO contains an unsupported link or special file."
+msgstr "Das ISO-Image enthält einen nicht unterstützten Link oder eine spezielle Datei."
+
+#: lib/live_iso.py:36
+msgid "The ISO does not contain a MiniOS Live system."
+msgstr "Das ISO-Image enthält kein MiniOS Live-System."
+
+#: lib/live_iso.py:39
+msgid "The ISO has no MiniOS kernel or initramfs."
+msgstr "Das ISO-Image enthält keinen MiniOS Kernel oder kein Initramfs."
+
+#: lib/live_iso.py:51
+msgid "The selected ISO changed. Select it again."
+msgstr "Das ausgewählte ISO-Image wurde geändert. Bitte erneut auswählen."
+
+#: lib/live_iso.py:55
+msgid "Cannot identify the disk containing the ISO. Use an ISO on a separate local disk."
+msgstr "Das Laufwerk mit dem ISO-Image kann nicht identifiziert werden. Verwenden Sie ein ISO-Image auf einem separaten lokalen Datenträger."
+
+#: lib/live_iso.py:60
+msgid "The ISO must be on a different identifiable physical disk."
+msgstr "Das ISO-Image muss sich auf einem anderen, eindeutig identifizierbaren physischen Datenträger befinden."
+
+#: lib/main_installer.py:118
 msgid "IPv4 address is not valid."
 msgstr "IPv4-Adresse ist ungültig."
 
-#: lib/main_installer.py:118
+#: lib/main_installer.py:119
 msgid "Network prefix must be between 0 and 32."
 msgstr "Das Netzwerkpräfix muss zwischen 0 und 32 liegen."
 
-#: lib/main_installer.py:119
+#: lib/main_installer.py:120
 msgid "Gateway is not a valid IPv4 address."
 msgstr "Gateway ist keine gültige IPv4-Adresse."
 
-#: lib/main_installer.py:120
+#: lib/main_installer.py:121
 msgid "DNS server is not a valid IP address."
 msgstr "DNS-Server ist keine gültige IP-Adresse."
 
-#: lib/main_installer.py:242
+#: lib/main_installer.py:249
 msgid ""
 "<b>ext4</b> (best choice)\n"
 "  + Stable and has journaling.\n"
@@ -689,7 +957,7 @@ msgstr ""
 "  + Windows-kompatibel mit Unterstützung für große Dateien.\n"
 "  - Erfordert auf manchen Systemen zusätzliche Tools."
 
-#: lib/main_installer.py:268
+#: lib/main_installer.py:275
 msgid ""
 "<b>Set up automatically on first boot</b>\n"
 "  The installer does not create session storage. MiniOS creates it automatically when the installed system starts for the first time.\n"
@@ -743,7 +1011,7 @@ msgstr ""
 "<b>Secure Boot</b>\n"
 "  DynBlk und VMDK sind nicht verfügbar, solange Secure Boot aktiviert ist, da deren externer Kernel-Modul nicht von MiniOS signiert ist."
 
-#: lib/main_installer.py:291
+#: lib/main_installer.py:298
 msgid ""
 "<b>None</b>\n"
 "  Session data is stored without encryption.\n"
@@ -763,7 +1031,7 @@ msgstr ""
 "  - DynBlk-Komprimierung ist nicht verfügbar, solange LUKS2 aktiviert ist.\n"
 "  - LUKS2 wird nur angezeigt, wenn das laufende System und das Ziel-initrd es unterstützen."
 
-#: lib/main_installer.py:302
+#: lib/main_installer.py:309
 msgid ""
 "Compression reduces the physical space used by DynBlk data at the cost of additional CPU work. The selected session size remains its logical maximum capacity.\n"
 "\n"
@@ -777,1354 +1045,1431 @@ msgstr ""
 "\n"
 "Komprimierung ist nicht verfügbar, wenn LUKS2-Verschlüsselung aktiviert ist."
 
-#: lib/main_installer.py:915
+#: lib/main_installer.py:922
 msgid "Core system"
 msgstr "Kernsystem"
 
-#: lib/main_installer.py:916
+#: lib/main_installer.py:923
 msgid "Kernel and drivers"
 msgstr "Kernel und Treiber"
 
-#: lib/main_installer.py:917
+#: lib/main_installer.py:924
 msgid "Hardware firmware"
 msgstr "Hardware-Firmware"
 
-#: lib/main_installer.py:918
+#: lib/main_installer.py:925
 msgid "Graphical base"
 msgstr "Grafische Basis"
 
-#: lib/main_installer.py:919
+#: lib/main_installer.py:926
 msgid "Desktop environment"
 msgstr "Desktop-Umgebung"
 
-#: lib/main_installer.py:920
+#: lib/main_installer.py:927
 msgid "Toolbox utilities"
 msgstr "Toolbox-Dienstprogramme"
 
-#: lib/main_installer.py:921
+#: lib/main_installer.py:928
 msgid "Ultra applications"
 msgstr "Ultra-Anwendungen"
 
-#: lib/main_installer.py:922
+#: lib/main_installer.py:929
 msgid "Application bundle"
 msgstr "Anwendungspaket"
 
-#: lib/main_installer.py:923
+#: lib/main_installer.py:930
 msgid "Web browser"
 msgstr "Webbrowser"
 
-#: lib/main_installer.py:924
+#: lib/main_installer.py:931
 msgid "Custom module"
 msgstr "Benutzerdefiniertes Modul"
 
-#: lib/main_installer.py:934
+#: lib/main_installer.py:941
 msgid "Size unavailable"
 msgstr "Größe nicht verfügbar"
 
-#: lib/main_installer.py:977 lib/main_installer.py:4974
-#: lib/main_installer.py:4975
+#: lib/main_installer.py:984 lib/main_installer.py:5072
+#: lib/main_installer.py:5073
 msgid "Preparing"
 msgstr "Vorbereitung"
 
-#: lib/main_installer.py:979 lib/main_installer.py:998
+#: lib/main_installer.py:986 lib/main_installer.py:1005
 msgid "Partitioning"
 msgstr "Partitionierung"
 
-#: lib/main_installer.py:981
+#: lib/main_installer.py:988
 msgid "Copying files"
 msgstr "Dateien werden kopiert"
 
-#: lib/main_installer.py:983
+#: lib/main_installer.py:990
 msgid "Bootloader"
 msgstr "Bootloader"
 
-#: lib/main_installer.py:984
+#: lib/main_installer.py:991
 msgid "Finishing"
 msgstr "Abschluss"
 
-#: lib/main_installer.py:990
+#: lib/main_installer.py:997
 msgid "Welcome"
 msgstr "Willkommen"
 
-#: lib/main_installer.py:991
+#: lib/main_installer.py:998
 msgid "Mode"
 msgstr "Modus"
 
-#: lib/main_installer.py:992
+#: lib/main_installer.py:999
 msgid "Security"
 msgstr "Sicherheit"
 
-#: lib/main_installer.py:993 lib/main_installer.py:1995
+#: lib/main_installer.py:1000 lib/main_installer.py:2009
 msgid "Location"
 msgstr "Standort"
 
-#: lib/main_installer.py:994 lib/main_installer.py:2221
+#: lib/main_installer.py:1001 lib/main_installer.py:2235
 msgid "Network"
 msgstr "Netzwerk"
 
-#: lib/main_installer.py:995 lib/main_installer.py:2366
+#: lib/main_installer.py:1002 lib/main_installer.py:2380
 msgid "Keyboard"
 msgstr "Tastatur"
 
-#: lib/main_installer.py:996 lib/main_installer.py:2480
+#: lib/main_installer.py:1003 lib/main_installer.py:2494
 msgid "Users"
 msgstr "Benutzer"
 
-#: lib/main_installer.py:997 lib/main_installer.py:2767
+#: lib/main_installer.py:1004 lib/main_installer.py:2802
 msgid "Modules"
 msgstr "Module"
 
-#: lib/main_installer.py:999
+#: lib/main_installer.py:1006
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: lib/main_installer.py:1000 lib/main_installer.py:4401
-#: lib/main_installer.py:4964
+#: lib/main_installer.py:1007 lib/main_installer.py:4470
+#: lib/main_installer.py:5062
 msgid "Install"
 msgstr "Installieren"
 
-#: lib/main_installer.py:1004 lib/main_installer.py:1005
+#: lib/main_installer.py:1011 lib/main_installer.py:1012
 #: share/applications/minios-installer.desktop:4
 msgid "MiniOS Installer"
 msgstr "MiniOS-Installationsprogramm"
 
-#: lib/main_installer.py:1309
+#: lib/main_installer.py:1319
 msgid "Show password"
 msgstr "Passwort anzeigen"
 
-#: lib/main_installer.py:1309
+#: lib/main_installer.py:1319
 msgid "Hide password"
 msgstr "Passwort ausblenden"
 
-#: lib/main_installer.py:1324 lib/main_installer.py:5031
+#: lib/main_installer.py:1334 lib/main_installer.py:5129
 msgid "Cancel installation?"
 msgstr "Installation abbrechen?"
 
-#: lib/main_installer.py:1325 lib/main_installer.py:5032
+#: lib/main_installer.py:1335 lib/main_installer.py:5130
 msgid "Changes already completed on the selected disk will not be rolled back. Canceling may leave the MiniOS installation incomplete."
 msgstr "Bereits auf dem ausgewählten Datenträger abgeschlossene Änderungen werden nicht zurückgesetzt. Ein Abbruch kann dazu führen, dass die MiniOS-Installation unvollständig bleibt."
 
-#: lib/main_installer.py:1328 lib/main_installer.py:5035
+#: lib/main_installer.py:1338 lib/main_installer.py:5133
 msgid "Cancel Install"
 msgstr "Installation abbrechen"
 
-#: lib/main_installer.py:1329 lib/main_installer.py:5036
+#: lib/main_installer.py:1339 lib/main_installer.py:5134
 msgid "Keep Installing"
 msgstr "Weiter installieren"
 
-#: lib/main_installer.py:1332 lib/main_installer.py:5040
+#: lib/main_installer.py:1342 lib/main_installer.py:5138
 msgid "Cancel requested. Waiting for the current step to finish..."
 msgstr "Abbruch angefordert. Warte, bis der aktuelle Schritt abgeschlossen ist ..."
 
-#: lib/main_installer.py:1359
+#: lib/main_installer.py:1371
 #, python-brace-format
 msgid "Go to {step}"
 msgstr "Gehe zu {step}"
 
-#: lib/main_installer.py:1453
+#: lib/main_installer.py:1465
 msgid "Back"
 msgstr "Zurück"
 
-#: lib/main_installer.py:1463
+#: lib/main_installer.py:1475
 msgid "Next"
 msgstr "Weiter"
 
-#: lib/main_installer.py:1499
+#: lib/main_installer.py:1511
 #: share/polkit/org.minios.installer.policy:8
 msgid "Install MiniOS"
 msgstr "MiniOS installieren"
 
-#: lib/main_installer.py:1520
+#: lib/main_installer.py:1532
 msgid "Configure MiniOS step by step. Nothing is written to the selected disk until you confirm the installation."
 msgstr "Konfigurieren Sie MiniOS Schritt für Schritt. Es wird nichts auf die ausgewählte Festplatte geschrieben, bevor Sie die Installation bestätigen."
 
-#: lib/main_installer.py:1526
+#: lib/main_installer.py:1538
 msgid "Choose between modular and classic installation, then select a security profile."
 msgstr "Wählen Sie zwischen modularer und klassischer Installation und legen Sie anschließend ein Sicherheitsprofil fest."
 
-#: lib/main_installer.py:1528
+#: lib/main_installer.py:1540
 msgid "This image supports modular installation only; you can still choose the security profile."
 msgstr "Dieses Abbild unterstützt nur die modulare Installation; Sie können dennoch das Sicherheitsprofil auswählen."
 
-#: lib/main_installer.py:1532
+#: lib/main_installer.py:1544
 msgid "Choose mode and security"
 msgstr "Modus und Sicherheit wählen"
 
-#: lib/main_installer.py:1537
+#: lib/main_installer.py:1549
 msgid "Configure the system"
 msgstr "System konfigurieren"
 
-#: lib/main_installer.py:1538
+#: lib/main_installer.py:1550
 msgid "Set language, time zone, network, keyboard, and user accounts."
 msgstr "Sprache, Zeitzone, Netzwerk, Tastatur und Benutzerkonten festlegen."
 
-#: lib/main_installer.py:1542
+#: lib/main_installer.py:1554
 msgid "Choose content and target disk"
 msgstr "Inhalt und Ziellaufwerk auswählen"
 
-#: lib/main_installer.py:1543
+#: lib/main_installer.py:1555
 msgid "Select MiniOS modules, disk layout, and how live-system changes should be stored."
 msgstr "Wählen Sie MiniOS-Module, das Festplattenlayout und wie Änderungen am Live-System gespeichert werden sollen."
 
-#: lib/main_installer.py:1547
+#: lib/main_installer.py:1559
 msgid "Review before installing"
 msgstr "Vor der Installation überprüfen"
 
-#: lib/main_installer.py:1548
+#: lib/main_installer.py:1560
 msgid "Check the complete configuration and planned disk changes before installation starts."
 msgstr "Überprüfen Sie die vollständige Konfiguration und die geplanten Änderungen an der Festplatte, bevor die Installation beginnt."
 
-#: lib/main_installer.py:1571
+#: lib/main_installer.py:1583
 msgid "Choose how MiniOS should work after installation: from compressed modules or unpacked to disk."
 msgstr "Wählen Sie, wie MiniOS nach der Installation arbeiten soll: aus komprimierten Modulen oder entpackt auf die Festplatte."
 
-#: lib/main_installer.py:1573
+#: lib/main_installer.py:1585
 msgid "This image supports only modular installation with the current installer."
 msgstr "Dieses Abbild unterstützt mit dem aktuellen Installer nur die modulare Installation."
 
-#: lib/main_installer.py:1575
+#: lib/main_installer.py:1587
 msgid "Installation Mode"
 msgstr "Installationsmodus"
 
-#: lib/main_installer.py:1588 lib/main_installer.py:4799
+#: lib/main_installer.py:1600 lib/main_installer.py:4892
 msgid "Modular installation"
 msgstr "Modulare Installation"
 
-#: lib/main_installer.py:1590
+#: lib/main_installer.py:1602
 msgid "The system and applications are stored in compressed modules and take up less disk space. Settings, additionally installed applications, and files are saved separately from the modules, in sessions. You can create sessions for different tasks, including encrypted sessions, and select them at boot."
 msgstr "Das System und die Anwendungen werden in komprimierten Modulen gespeichert und benötigen weniger Speicherplatz. Einstellungen, zusätzlich installierte Anwendungen und Dateien werden getrennt von den Modulen in Sitzungen gespeichert. Sie können Sitzungen für verschiedene Aufgaben erstellen, einschließlich verschlüsselter Sitzungen, und diese beim Start auswählen."
 
-#: lib/main_installer.py:1597 lib/main_installer.py:4799
+#: lib/main_installer.py:1609 lib/main_installer.py:4892
 msgid "Classic installation"
 msgstr "Klassische Installation"
 
-#: lib/main_installer.py:1599
+#: lib/main_installer.py:1611
 msgid "The contents of the selected modules are unpacked to disk. Applications, settings, and files are saved directly in the installed system. After installation, MiniOS modules and separate sessions are not used."
 msgstr "Der Inhalt der ausgewählten Module wird auf die Festplatte entpackt. Anwendungen, Einstellungen und Dateien werden direkt im installierten System gespeichert. Nach der Installation werden MiniOS-Module und separate Sitzungen nicht verwendet."
 
-#: lib/main_installer.py:1669
+#: lib/main_installer.py:1681
 msgid "Classic installation is unavailable because this image does not provide the metadata required by the current installer for this installation mode."
 msgstr "Die klassische Installation ist nicht verfügbar, da dieses Abbild die für diesen Installationsmodus erforderlichen Metadaten im aktuellen Installer nicht bereitstellt."
 
-#: lib/main_installer.py:1680
+#: lib/main_installer.py:1692
 msgid "Boot Settings"
 msgstr "Boot-Einstellungen"
 
-#: lib/main_installer.py:1693
+#: lib/main_installer.py:1705
 msgid "Multilingual menu"
 msgstr "Mehrsprachiges Menü"
 
-#: lib/main_installer.py:1716
+#: lib/main_installer.py:1728
 msgid "Graphical desktop"
 msgstr "Grafische Desktop-Umgebung"
 
-#: lib/main_installer.py:1717
+#: lib/main_installer.py:1729
 msgid "Text console"
 msgstr "Textkonsole"
 
-#: lib/main_installer.py:1729 lib/main_installer.py:1737
+#: lib/main_installer.py:1741 lib/main_installer.py:1749
 msgid "Boot menu language:"
 msgstr "Sprache des Boot-Menüs:"
 
-#: lib/main_installer.py:1733
+#: lib/main_installer.py:1745
 msgid "Language of the boot menu on the installed system. For a classic installation this is also used if the installer cannot set up the standard GRUB bootloader."
 msgstr "Sprache des Boot-Menüs auf dem installierten System. Bei einer klassischen Installation wird diese auch verwendet, falls der Installer den Standard-GRUB-Bootloader nicht einrichten kann."
 
-#: lib/main_installer.py:1741
+#: lib/main_installer.py:1753
 msgid "Default startup:"
 msgstr "Standard-Startoption:"
 
-#: lib/main_installer.py:1823
+#: lib/main_installer.py:1837
 msgid "Convenient"
 msgstr "Bequem"
 
-#: lib/main_installer.py:1824
+#: lib/main_installer.py:1838
 msgid "Balanced"
 msgstr "Ausgewogen"
 
-#: lib/main_installer.py:1825
+#: lib/main_installer.py:1839
 msgid "Strict"
 msgstr "Strikt"
 
-#: lib/main_installer.py:1834
+#: lib/main_installer.py:1848
 msgid "For a MiniOS live system used on a trusted device. Automatic login remains available, administration does not require a password, and SSH allows password login including root. XRDP can accept network connections."
 msgstr "Für ein MiniOS-Livesystem auf einem vertrauenswürdigen Gerät. Automatische Anmeldung bleibt verfügbar, die Administration erfordert kein Passwort und SSH erlaubt die Anmeldung mit Passwort, einschließlich root. XRDP kann Netzwerkverbindungen akzeptieren."
 
-#: lib/main_installer.py:1839
+#: lib/main_installer.py:1853
 msgid "For a system used on a trusted device. Administration does not require a password, and SSH allows password login, including root if the root account is enabled. XRDP can accept network connections."
 msgstr "Für ein System auf einem vertrauenswürdigen Gerät. Für administrative Aufgaben ist kein Passwort erforderlich und SSH erlaubt die Anmeldung mit Passwort, einschließlich root, falls das root-Konto aktiviert ist. XRDP kann Netzwerkverbindungen akzeptieren."
 
-#: lib/main_installer.py:1846
+#: lib/main_installer.py:1860
 msgid "Safer for shared or networked use. Automatic login is disabled, administration requires a password, SSH allows password login for users but blocks root login, and XRDP is limited to local or tunneled connections."
 msgstr "Sicherer für gemeinsame oder vernetzte Nutzung. Automatische Anmeldung ist deaktiviert, für Administrationsaufgaben ist ein Passwort erforderlich, SSH erlaubt die Anmeldung mit Passwort für Benutzer, blockiert jedoch root, und XRDP ist auf lokale oder getunnelte Verbindungen beschränkt."
 
-#: lib/main_installer.py:1851
+#: lib/main_installer.py:1865
 msgid "Recommended for a regular installation. Administration requires your password, SSH allows password login for users but blocks root login, and XRDP is limited to local or tunneled connections."
 msgstr "Empfohlen für eine Standardinstallation. Für Administrationsaufgaben ist Ihr Passwort erforderlich, SSH erlaubt die Anmeldung mit Passwort für Benutzer, blockiert jedoch root, und XRDP ist auf lokale oder getunnelte Verbindungen beschränkt."
 
-#: lib/main_installer.py:1858
+#: lib/main_installer.py:1872
 msgid "For untrusted networks. Automatic login is disabled, administration requires a password, SSH accepts keys only and blocks root login, and XRDP is disabled."
 msgstr "Für unzuverlässige Netzwerke. Automatische Anmeldung ist deaktiviert, für administrative Aufgaben ist ein Passwort erforderlich, SSH akzeptiert nur Schlüssel und blockiert root-Anmeldungen, und XRDP ist deaktiviert."
 
-#: lib/main_installer.py:1862
+#: lib/main_installer.py:1876
 msgid "For higher security. Administration requires your password, SSH accepts keys only and blocks root login, XRDP is disabled, and the user is not added to high-privilege virtualization or container groups."
 msgstr "Für erhöhte Sicherheit. Für administrative Aufgaben ist Ihr Passwort erforderlich, SSH akzeptiert nur Schlüssel und blockiert root-Anmeldungen, XRDP ist deaktiviert und der Benutzer wird nicht zu privilegierten Virtualisierungs- oder Container-Gruppen hinzugefügt."
 
-#: lib/main_installer.py:1879
+#: lib/main_installer.py:1893
 msgid "Enabled remote access services start automatically. The selected profile still controls which login methods they accept."
 msgstr "Aktivierte Fernzugriffsdienste starten automatisch. Das ausgewählte Profil legt weiterhin fest, welche Anmeldemethoden akzeptiert werden."
 
-#: lib/main_installer.py:1884
+#: lib/main_installer.py:1898
 msgid "Security Profile"
 msgstr "Sicherheitsprofil"
 
-#: lib/main_installer.py:1885
+#: lib/main_installer.py:1899
 msgid "Choose how strictly MiniOS should protect administration, login, and remote access."
 msgstr "Wählen Sie, wie streng MiniOS Administration, Anmeldung und Fernzugriff schützen soll."
 
-#: lib/main_installer.py:1956
+#: lib/main_installer.py:1970
 msgid "Remote access services"
 msgstr "Fernzugriffsdienste"
 
-#: lib/main_installer.py:1996
+#: lib/main_installer.py:2010
 msgid "Choose the system language and time zone for the installed system."
 msgstr "Wählen Sie die Systemsprache und Zeitzone für das installierte System."
 
-#: lib/main_installer.py:2012
+#: lib/main_installer.py:2026
 msgid "Type a language or locale, e.g. Russian or ru_RU"
 msgstr "Geben Sie eine Sprache oder ein Gebietsschema ein, z. B. Russisch oder ru_RU"
 
-#: lib/main_installer.py:2048
+#: lib/main_installer.py:2062
 msgid "System language:"
 msgstr "Systemsprache:"
 
-#: lib/main_installer.py:2050
+#: lib/main_installer.py:2064
 msgid "Timezone:"
 msgstr "Zeitzone:"
 
-#: lib/main_installer.py:2056
+#: lib/main_installer.py:2070
 msgid "Detect"
 msgstr "Erkennen"
 
-#: lib/main_installer.py:2059
+#: lib/main_installer.py:2073
 msgid "Fill language, timezone, and keyboard. Uses network geolocation when online; otherwise this live session."
 msgstr "Sprache, Zeitzone und Tastatur auswählen. Bei bestehender Internetverbindung wird die Netzwerklokalisierung verwendet, andernfalls diese Live-Session."
 
-#: lib/main_installer.py:2078
+#: lib/main_installer.py:2092
 msgid "Start typing a language name or code. Detect sets language, timezone, and keyboard (network first, then this live session)."
 msgstr "Geben Sie einen Sprachennamen oder -code ein. 'Erkennen' setzt Sprache, Zeitzone und Tastatur (zuerst über das Netzwerk, dann aus dieser Live-Session)."
 
-#: lib/main_installer.py:2117
+#: lib/main_installer.py:2131
 msgid "Detecting…"
 msgstr "Erkennung läuft…"
 
-#: lib/main_installer.py:2178
+#: lib/main_installer.py:2192
 msgid "Detected via network"
 msgstr "Über das Netzwerk erkannt"
 
-#: lib/main_installer.py:2180
+#: lib/main_installer.py:2194
 #, python-brace-format
 msgid "Detected via network (country {code})"
 msgstr "Über das Netzwerk erkannt (Land {code})"
 
-#: lib/main_installer.py:2182
+#: lib/main_installer.py:2196
 msgid "Detected from this live session (offline or no GeoIP result)"
 msgstr "Aus dieser Live-Sitzung erkannt (offline oder kein GeoIP-Ergebnis)"
 
-#: lib/main_installer.py:2184
+#: lib/main_installer.py:2198
 msgid "Detected using network and this live session"
 msgstr "Erkannt mit Netzwerk und dieser Live-Sitzung"
 
-#: lib/main_installer.py:2186
+#: lib/main_installer.py:2200
 msgid "Could not detect language, timezone, or keyboard"
 msgstr "Sprache, Zeitzone oder Tastatur konnten nicht erkannt werden"
 
-#: lib/main_installer.py:2190
+#: lib/main_installer.py:2204
 msgid "Could not detect language, timezone, or keyboard. Check the network, or set the values manually."
 msgstr "Sprache, Zeitzone oder Tastatur konnten nicht erkannt werden. Überprüfen Sie die Netzwerkverbindung oder legen Sie die Werte manuell fest."
 
-#: lib/main_installer.py:2222
+#: lib/main_installer.py:2236
 msgid "Set the computer name and optionally configure a wired static IPv4 connection."
 msgstr "Legen Sie den Computernamen fest und konfigurieren Sie optional eine kabelgebundene statische IPv4-Verbindung."
 
-#: lib/main_installer.py:2231 lib/main_installer.py:3539
-#: lib/main_installer.py:4850
+#: lib/main_installer.py:2245 lib/main_installer.py:3607
+#: lib/main_installer.py:4943
 msgid "System"
 msgstr "System"
 
-#: lib/main_installer.py:2237
+#: lib/main_installer.py:2251
 msgid "For example: minios-laptop"
 msgstr "Zum Beispiel: minios-laptop"
 
-#: lib/main_installer.py:2239
+#: lib/main_installer.py:2253
 msgid "Computer name:"
 msgstr "Computername:"
 
-#: lib/main_installer.py:2243
+#: lib/main_installer.py:2257
 msgid "Wired network"
 msgstr "Kabelgebundenes Netzwerk"
 
-#: lib/main_installer.py:2258
+#: lib/main_installer.py:2272
 msgid "Interface:"
 msgstr "Schnittstelle:"
 
-#: lib/main_installer.py:2268
+#: lib/main_installer.py:2282
 #, python-brace-format
 msgid "Detected wired connection: {interface}."
 msgstr "Erkannte kabelgebundene Verbindung: {interface}."
 
-#: lib/main_installer.py:2271
+#: lib/main_installer.py:2285
 msgid "No wired network interface was detected. Wi-Fi profiles are kept unchanged."
 msgstr "Keine kabelgebundene Netzwerkschnittstelle erkannt. WLAN-Profile bleiben unverändert."
 
-#: lib/main_installer.py:2275
+#: lib/main_installer.py:2289
 msgid "Automatic (DHCP)"
 msgstr "Automatisch (DHCP)"
 
-#: lib/main_installer.py:2277
+#: lib/main_installer.py:2291
 msgid "Static IPv4"
 msgstr "Statische IPv4"
 
-#: lib/main_installer.py:2292
+#: lib/main_installer.py:2306
 msgid "IPv4 address:"
 msgstr "IPv4-Adresse:"
 
-#: lib/main_installer.py:2293
+#: lib/main_installer.py:2307
 msgid "Prefix length:"
 msgstr "Präfixlänge:"
 
-#: lib/main_installer.py:2294
+#: lib/main_installer.py:2308
 msgid "Gateway:"
 msgstr "Gateway:"
 
-#: lib/main_installer.py:2295
+#: lib/main_installer.py:2309
 msgid "DNS servers:"
 msgstr "DNS-Server:"
 
-#: lib/main_installer.py:2334
+#: lib/main_installer.py:2348
 msgid "Computer name is not valid."
 msgstr "Computername ist ungültig."
 
-#: lib/main_installer.py:2337
+#: lib/main_installer.py:2351
 msgid "Static IPv4 requires NetworkManager or ifupdown in the installed system."
 msgstr "Statische IPv4 erfordert NetworkManager oder ifupdown im installierten System."
 
-#: lib/main_installer.py:2339
+#: lib/main_installer.py:2353
 msgid "Choose a wired network interface for the static connection."
 msgstr "Wählen Sie eine kabelgebundene Netzwerkschnittstelle für die statische Verbindung aus."
 
-#: lib/main_installer.py:2367
+#: lib/main_installer.py:2381
 msgid "Choose the keyboard layout for the installed system."
 msgstr "Wählen Sie das Tastaturlayout für das installierte System."
 
-#: lib/main_installer.py:2379
+#: lib/main_installer.py:2393
 msgid "e.g. us  or  us,ru"
 msgstr "z.B. us  oder  us,ru"
 
-#: lib/main_installer.py:2392
+#: lib/main_installer.py:2406
 msgid "Switch layout:"
 msgstr "Layout wechseln:"
 
-#: lib/main_installer.py:2395
+#: lib/main_installer.py:2409
 msgid "Not needed"
 msgstr "Nicht erforderlich"
 
-#: lib/main_installer.py:2396
+#: lib/main_installer.py:2410
 msgid "Alt + Shift"
 msgstr "Alt + Shift"
 
-#: lib/main_installer.py:2397
+#: lib/main_installer.py:2411
 msgid "Ctrl + Shift"
 msgstr "Strg + Shift"
 
-#: lib/main_installer.py:2398
+#: lib/main_installer.py:2412
 msgid "Win + Space"
 msgstr "Win + Leertaste"
 
-#: lib/main_installer.py:2399
+#: lib/main_installer.py:2413
 msgid "Caps Lock"
 msgstr "Feststelltaste"
 
-#: lib/main_installer.py:2409
+#: lib/main_installer.py:2423
 msgid "Keyboard layout:"
 msgstr "Tastaturlayout:"
 
-#: lib/main_installer.py:2416
+#: lib/main_installer.py:2430
 msgid "These settings will be applied to the installed system. Use a comma to combine layouts (for example us,ru)."
 msgstr "Diese Einstellungen werden auf das installierte System angewendet. Verwenden Sie ein Komma, um Layouts zu kombinieren (zum Beispiel us,ru)."
 
-#: lib/main_installer.py:2460
+#: lib/main_installer.py:2474
 msgid "Choose a shortcut to switch between the selected layouts."
 msgstr "Wählen Sie eine Tastenkombination, um zwischen den ausgewählten Layouts zu wechseln."
 
-#: lib/main_installer.py:2470
+#: lib/main_installer.py:2484
 msgid "Only one layout is selected — a switch shortcut is not needed."
 msgstr "Nur ein Layout ist ausgewählt — eine Umschalt-Tastenkombination ist nicht erforderlich."
 
-#: lib/main_installer.py:2477
+#: lib/main_installer.py:2491
 msgid "Create the main user account. Username and password are required."
 msgstr "Erstellen Sie das Hauptbenutzerkonto. Benutzername und Passwort sind erforderlich."
 
-#: lib/main_installer.py:2479
+#: lib/main_installer.py:2493
 msgid "Create the main user account for the installed system."
 msgstr "Erstellen Sie das Hauptbenutzerkonto für das installierte System."
 
-#: lib/main_installer.py:2505
+#: lib/main_installer.py:2519
 msgid "Full name (optional)"
 msgstr "Vollständiger Name (optional)"
 
-#: lib/main_installer.py:2515
+#: lib/main_installer.py:2529
 msgid "Choose a username"
 msgstr "Benutzernamen wählen"
 
-#: lib/main_installer.py:2524
+#: lib/main_installer.py:2538
 msgid "User account"
 msgstr "Benutzerkonto"
 
-#: lib/main_installer.py:2528
+#: lib/main_installer.py:2542
 msgid "Full name:"
 msgstr "Vollständiger Name:"
 
-#: lib/main_installer.py:2531
+#: lib/main_installer.py:2545
 msgid "Username:"
 msgstr "Benutzername:"
 
-#: lib/main_installer.py:2536
+#: lib/main_installer.py:2550
 msgid "Password (required)"
 msgstr "Passwort (erforderlich)"
 
-#: lib/main_installer.py:2539
+#: lib/main_installer.py:2553
 msgid "Password is set"
 msgstr "Passwort ist gesetzt"
 
-#: lib/main_installer.py:2541
+#: lib/main_installer.py:2555
 msgid "Leave blank to keep current password"
 msgstr "Leer lassen, um das aktuelle Passwort beizubehalten"
 
-#: lib/main_installer.py:2550 lib/main_installer.py:2585
-#: lib/main_installer.py:2621
+#: lib/main_installer.py:2564 lib/main_installer.py:2599
+#: lib/main_installer.py:2635
 msgid "Password:"
 msgstr "Passwort:"
 
-#: lib/main_installer.py:2555
+#: lib/main_installer.py:2569
 msgid "Confirm password"
 msgstr "Passwort bestätigen"
 
-#: lib/main_installer.py:2560 lib/main_installer.py:2597
-#: lib/main_installer.py:2630
+#: lib/main_installer.py:2574 lib/main_installer.py:2611
+#: lib/main_installer.py:2644
 msgid "Confirm password:"
 msgstr "Passwort bestätigen:"
 
-#: lib/main_installer.py:2564
+#: lib/main_installer.py:2578
 msgid "Root account"
 msgstr "Root-Konto"
 
-#: lib/main_installer.py:2570
+#: lib/main_installer.py:2584
 msgid "Allow root login / set root password"
 msgstr "Root-Login erlauben / Root-Passwort setzen"
 
-#: lib/main_installer.py:2576
+#: lib/main_installer.py:2590
 msgid "Root account will be locked; use sudo with your user."
 msgstr "Root-Konto wird gesperrt; verwenden Sie sudo mit Ihrem Benutzer."
 
-#: lib/main_installer.py:2587
+#: lib/main_installer.py:2601
 msgid "Root password"
 msgstr "Root-Passwort"
 
-#: lib/main_installer.py:2599 lib/main_installer.py:2625
+#: lib/main_installer.py:2613 lib/main_installer.py:2639
 msgid "Confirm root password"
 msgstr "Root-Passwort bestätigen"
 
-#: lib/main_installer.py:2614
+#: lib/main_installer.py:2628
 msgid "Root password is set"
 msgstr "Root-Passwort ist gesetzt"
 
-#: lib/main_installer.py:2616
+#: lib/main_installer.py:2630
 msgid "Leave blank to keep current root password"
 msgstr "Leer lassen, um das aktuelle Root-Passwort beizubehalten"
 
-#: lib/main_installer.py:2690
+#: lib/main_installer.py:2704
 msgid "Enter a username."
 msgstr "Bitte geben Sie einen Benutzernamen ein."
 
-#: lib/main_installer.py:2694 lib/main_installer.py:2720
+#: lib/main_installer.py:2708 lib/main_installer.py:2734
 msgid "Username must be a lowercase Linux login name (not root)."
 msgstr "Der Benutzername muss ein Linux-Loginname in Kleinbuchstaben sein (nicht root)."
 
-#: lib/main_installer.py:2698
+#: lib/main_installer.py:2712
 msgid "Enter a password for the user account."
 msgstr "Bitte geben Sie ein Passwort für das Benutzerkonto ein."
 
-#: lib/main_installer.py:2700 lib/main_installer.py:2724
+#: lib/main_installer.py:2714 lib/main_installer.py:2738
 msgid "Passwords do not match."
 msgstr "Passwörter stimmen nicht überein."
 
-#: lib/main_installer.py:2705
+#: lib/main_installer.py:2719
 msgid "Enter a root password or disable root login."
 msgstr "Geben Sie ein Root-Passwort ein oder deaktivieren Sie den Root-Login."
 
-#: lib/main_installer.py:2711 lib/main_installer.py:2729
+#: lib/main_installer.py:2725 lib/main_installer.py:2743
 msgid "Root passwords do not match."
 msgstr "Root-Passwörter stimmen nicht überein."
 
-#: lib/main_installer.py:2768
+#: lib/main_installer.py:2792
+msgid "Choose a MiniOS Live ISO"
+msgstr "Wählen Sie ein MiniOS Live-ISO aus"
+
+#: lib/main_installer.py:2803
 msgid "Choose modules to install. Selecting a system layer also includes all lower system layers. Modules in minios/modules are selected independently."
 msgstr "Wählen Sie die zu installierenden Module aus. Wenn Sie eine Systemebene auswählen, werden alle darunterliegenden Systemebenen ebenfalls eingeschlossen. Module in minios/modules werden unabhängig ausgewählt."
 
-#: lib/main_installer.py:2771
+#: lib/main_installer.py:2808
+msgid "Running Live medium"
+msgstr "Laufendes Live-Medium"
+
+#: lib/main_installer.py:2811
+msgid "Choose ISO…"
+msgstr "ISO auswählen…"
+
+#: lib/main_installer.py:2815
+msgid "Use running medium"
+msgstr "Laufendes Medium verwenden"
+
+#: lib/main_installer.py:2820
 msgid "No MiniOS modules were found in the live media."
 msgstr "Es wurden keine MiniOS-Module im Live-Medium gefunden."
 
-#: lib/main_installer.py:2788
+#: lib/main_installer.py:2837
 #, python-brace-format
 msgid "{required} required layers and {optional} optional layers are available."
 msgstr "{required} erforderliche und {optional} optionale Ebenen sind verfügbar."
 
-#: lib/main_installer.py:2816
+#: lib/main_installer.py:2865
 #, python-brace-format
 msgid "{role}: {filename}"
 msgstr "{role}: {filename}"
 
-#: lib/main_installer.py:2829
+#: lib/main_installer.py:2878
 msgid "Required"
 msgstr "Erforderlich"
 
-#: lib/main_installer.py:2831
+#: lib/main_installer.py:2880
 msgid "Custom"
 msgstr "Benutzerdefiniert"
 
-#: lib/main_installer.py:2833
+#: lib/main_installer.py:2882
 msgid "Optional"
 msgstr "Optional"
 
-#: lib/main_installer.py:2875
+#: lib/main_installer.py:2924
 msgid "Calculating installation space…"
 msgstr "Installationsspeicher wird berechnet…"
 
-#: lib/main_installer.py:2879
+#: lib/main_installer.py:2928
 #, python-brace-format
 msgid "{selected} of {total} layers selected. Estimated unpacked system data: {size}. Required root space with reserve: {required}."
 msgstr "{selected} von {total} Ebenen ausgewählt. Geschätzte entpackte Systemdaten: {size}. Benötigter Root-Speicher mit Reserve: {required}."
 
-#: lib/main_installer.py:2883
+#: lib/main_installer.py:2932
 #, python-brace-format
 msgid "{selected} of {total} layers selected. Estimated live module images on target: {size}. Required root space with reserve: {required}."
 msgstr "{selected} von {total} Ebenen ausgewählt. Geschätzte Live-Modul-Images auf dem Zielsystem: {size}. Benötigter Root-Speicher mit Reserve: {required}."
 
-#: lib/main_installer.py:2928
+#: lib/main_installer.py:2978
 msgid "Target Disk"
 msgstr "Zieldatenträger"
 
-#: lib/main_installer.py:2929
+#: lib/main_installer.py:2979
 msgid "Select the disk MiniOS will be installed to and choose how the target filesystem should be created."
 msgstr "Wählen Sie die Festplatte aus, auf der MiniOS installiert werden soll, und legen Sie fest, wie das Ziel-Dateisystem erstellt werden soll."
 
-#: lib/main_installer.py:2941
+#: lib/main_installer.py:2991
 msgid "No installation disks were found."
 msgstr "Es wurden keine Installationsdatenträger gefunden."
 
-#: lib/main_installer.py:2943
+#: lib/main_installer.py:2993
 msgid "Connect a disk. This page will update automatically when it becomes available."
 msgstr "Schließen Sie einen Datenträger an. Diese Seite wird automatisch aktualisiert, sobald er verfügbar ist."
 
-#: lib/main_installer.py:2960
+#: lib/main_installer.py:3010
 msgid "Partition layout"
 msgstr "Partition-Layout"
 
-#: lib/main_installer.py:3006
+#: lib/main_installer.py:3056
 msgid "Disk Setup"
 msgstr "Datenträger-Einrichtung"
 
-#: lib/main_installer.py:3014
+#: lib/main_installer.py:3064
 msgid "Installation type:"
 msgstr "Installationstyp:"
 
-#: lib/main_installer.py:3015
+#: lib/main_installer.py:3065
 msgid "Erase disk and install MiniOS"
 msgstr "Festplatte löschen und MiniOS installieren"
 
-#: lib/main_installer.py:3016
+#: lib/main_installer.py:3066
 msgid "Install in existing free space"
 msgstr "In vorhandenem freien Speicher installieren"
 
-#: lib/main_installer.py:3017
+#: lib/main_installer.py:3067
 msgid "Install alongside another system"
 msgstr "Neben einem anderen System installieren"
 
-#: lib/main_installer.py:3018
+#: lib/main_installer.py:3068
 msgid "Manual partitioning"
 msgstr "Manuelle Partitionierung"
 
-#: lib/main_installer.py:3025
+#: lib/main_installer.py:3069
+msgid "Install Live in /minios on an existing partition"
+msgstr "Live in /minios auf einer bestehenden Partition installieren"
+
+#: lib/main_installer.py:3071
+msgid "Allow complete replacement of the existing /minios directory"
+msgstr "Komplettes Ersetzen des bestehenden /minios-Verzeichnisses erlauben"
+
+#: lib/main_installer.py:3084
 msgid "Deletes all partitions and data on the selected disk. This cannot be undone."
 msgstr "Löscht alle Partitionen und Daten auf dem ausgewählten Laufwerk. Dies kann nicht rückgängig gemacht werden."
 
-#: lib/main_installer.py:3031 lib/main_installer.py:4050
+#: lib/main_installer.py:3090
 msgid "Keeps existing partitions and uses free space only. Safer if the disk has other systems."
 msgstr "Behält vorhandene Partitionen und nutzt nur freien Speicherplatz. Sicherer, wenn sich weitere Systeme auf dem Laufwerk befinden."
 
-#: lib/main_installer.py:3038
+#: lib/main_installer.py:3097
 msgid "Shrinks the last supported partition and installs MiniOS in the space created."
 msgstr "Verkleinert die letzte unterstützte Partition und installiert MiniOS im dadurch freigewordenen Speicherplatz."
 
-#: lib/main_installer.py:3050
+#: lib/main_installer.py:3109
 msgid "Discard staged manual partition changes?"
 msgstr "Staged-Änderungen der manuellen Partitionierung verwerfen?"
 
-#: lib/main_installer.py:3088
+#: lib/main_installer.py:3156
 msgid "Space for MiniOS:"
 msgstr "Speicherplatz für MiniOS:"
 
-#: lib/main_installer.py:3096 lib/main_installer.py:3243
+#: lib/main_installer.py:3164 lib/main_installer.py:3311
 msgid "MiB"
 msgstr "MiB"
 
-#: lib/main_installer.py:3099
+#: lib/main_installer.py:3167
 msgid "Install required resize tools"
 msgstr "Erforderliche Resize-Tools installieren"
 
-#: lib/main_installer.py:3105
+#: lib/main_installer.py:3173
 msgid "Advanced…"
 msgstr "Erweitert…"
 
-#: lib/main_installer.py:3116 lib/main_installer.py:3118
-#: lib/main_installer.py:4242
+#: lib/main_installer.py:3184 lib/main_installer.py:3186
+#: lib/main_installer.py:4311
 msgid "Filesystem:"
 msgstr "Dateisystem:"
 
-#: lib/main_installer.py:3136
+#: lib/main_installer.py:3204
 msgid "Boot layout:"
 msgstr "Boot-Layout:"
 
-#: lib/main_installer.py:3139
+#: lib/main_installer.py:3207
 msgid "Automatic (recommended)"
 msgstr "Automatisch (empfohlen)"
 
-#: lib/main_installer.py:3140
+#: lib/main_installer.py:3208
 msgid "BIOS / MBR"
 msgstr "BIOS / MBR"
 
-#: lib/main_installer.py:3141
+#: lib/main_installer.py:3209
 msgid "UEFI / MBR"
 msgstr "UEFI / MBR"
 
-#: lib/main_installer.py:3142
+#: lib/main_installer.py:3210
 msgid "UEFI / GPT"
 msgstr "UEFI / GPT"
 
-#: lib/main_installer.py:3156
+#: lib/main_installer.py:3224
 msgid "Swap:"
 msgstr "Swap:"
 
-#: lib/main_installer.py:3192
+#: lib/main_installer.py:3260
 msgid "MiB (classic installation only)"
 msgstr "MiB (nur klassische Installation)"
 
-#: lib/main_installer.py:3199 lib/main_installer.py:3201
+#: lib/main_installer.py:3267 lib/main_installer.py:3269
 msgid "Session storage:"
 msgstr "Sitzungsspeicher:"
 
-#: lib/main_installer.py:3247 lib/main_installer.py:3249
+#: lib/main_installer.py:3315 lib/main_installer.py:3317
 msgid "Session encryption:"
 msgstr "Sitzungsverschlüsselung:"
 
-#: lib/main_installer.py:3270 lib/main_installer.py:3272
+#: lib/main_installer.py:3338 lib/main_installer.py:3340
 msgid "DynBlk compression:"
 msgstr "DynBlk-Komprimierung:"
 
-#: lib/main_installer.py:3293
+#: lib/main_installer.py:3361
 msgid "Session password:"
 msgstr "Sitzungspasswort:"
 
-#: lib/main_installer.py:3294
+#: lib/main_installer.py:3362
 msgid "Confirm session password:"
 msgstr "Sitzungspasswort bestätigen:"
 
-#: lib/main_installer.py:3381
+#: lib/main_installer.py:3449
 msgid "Set up automatically on first boot"
 msgstr "Automatisch beim ersten Start eingerichtet"
 
-#: lib/main_installer.py:3384
+#: lib/main_installer.py:3452
 msgid "Save directly on the MiniOS partition"
 msgstr "Direkt auf der MiniOS-Partition speichern"
 
-#: lib/main_installer.py:3386
+#: lib/main_installer.py:3454
 msgid "Expandable storage (DynFileFS)"
 msgstr "Erweiterbarer Speicher (DynFileFS)"
 
-#: lib/main_installer.py:3389
+#: lib/main_installer.py:3457
 msgid "Thin block storage (DynBlk)"
 msgstr "Thin Block Storage (DynBlk)"
 
-#: lib/main_installer.py:3391
+#: lib/main_installer.py:3459
 msgid "Split VMDK storage (DynBlk driver)"
 msgstr "Geteilter VMDK-Speicher (DynBlk-Treiber)"
 
-#: lib/main_installer.py:3392
+#: lib/main_installer.py:3460
 msgid "Fixed-size storage (ext4 image)"
 msgstr "Festspeicher (ext4-Image)"
 
-#: lib/main_installer.py:3429
+#: lib/main_installer.py:3497
 msgid "None"
 msgstr "Keine"
 
-#: lib/main_installer.py:3431
+#: lib/main_installer.py:3499
 msgid "LUKS2"
 msgstr "LUKS2"
 
-#: lib/main_installer.py:3472
+#: lib/main_installer.py:3540
 msgid "Session passwords do not match."
 msgstr "Die Sitzungspasswörter stimmen nicht überein."
 
-#: lib/main_installer.py:3538
+#: lib/main_installer.py:3606
 msgid "ESP"
 msgstr "ESP"
 
-#: lib/main_installer.py:3540
+#: lib/main_installer.py:3608
 msgid "Swap"
 msgstr "Swap"
 
-#: lib/main_installer.py:3541
+#: lib/main_installer.py:3609
 msgid "MiniOS"
 msgstr "MiniOS"
 
-#: lib/main_installer.py:3542
+#: lib/main_installer.py:3610
 msgid "Free space"
 msgstr "Freier Speicherplatz"
 
-#: lib/main_installer.py:3543
+#: lib/main_installer.py:3611
 msgid "Existing"
 msgstr "Vorhanden"
 
-#: lib/main_installer.py:3682
+#: lib/main_installer.py:3750
 msgid "Drag the boundary to choose MiniOS space."
 msgstr "Ziehen Sie die Begrenzung, um den Speicherplatz für MiniOS auszuwählen."
 
-#: lib/main_installer.py:3685
+#: lib/main_installer.py:3753
 msgid "Drag the boundary to choose swap space."
 msgstr "Ziehen Sie die Grenze, um den Swap-Bereich auszuwählen."
 
-#: lib/main_installer.py:3843
+#: lib/main_installer.py:3911
 #, python-brace-format
 msgid "Drag the boundary or use Space for MiniOS: {size} MiB."
 msgstr "Ziehen Sie die Begrenzung oder verwenden Sie den Speicherplatz für MiniOS: {size} MiB."
 
-#: lib/main_installer.py:3867
+#: lib/main_installer.py:3935
 #, python-brace-format
 msgid "Drag the System/Swap boundary or use Swap: {size} MiB. The erase layout is editable."
 msgstr "Ziehen Sie die Grenze zwischen System und Swap oder verwenden Sie Swap: {size} MiB. Das Lösch-Layout ist bearbeitbar."
 
-#: lib/main_installer.py:3890
+#: lib/main_installer.py:3958
 msgid "Select a disk to preview the partition layout."
 msgstr "Wählen Sie ein Laufwerk, um das Partitionslayout anzuzeigen."
 
-#: lib/main_installer.py:3899
+#: lib/main_installer.py:3967
 msgid "Manual partitioning has not been initialized."
 msgstr "Manuelle Partitionierung wurde nicht initialisiert."
 
-#: lib/main_installer.py:3912
+#: lib/main_installer.py:3980
 msgid "Manual view: existing layout with staged mount assignments."
 msgstr "Manuelle Ansicht: vorhandenes Layout mit geplanten Mount-Zuweisungen."
 
-#: lib/main_installer.py:4027 lib/main_installer.py:4304
+#: lib/main_installer.py:4096 lib/main_installer.py:4373
 msgid "Select a disk first."
 msgstr "Bitte wählen Sie zuerst ein Laufwerk aus."
 
-#: lib/main_installer.py:4032
+#: lib/main_installer.py:4101
 msgid "This disk has no partition table. Erase the disk to initialize it."
 msgstr "Dieses Laufwerk hat keine Partitionstabelle. Löschen Sie das Laufwerk, um es zu initialisieren."
 
-#: lib/main_installer.py:4054
+#: lib/main_installer.py:4119
+msgid "Creates a partition in unallocated disk space. The review shows how MiniOS will be added to the boot menu."
+msgstr "Erstellt eine Partition im nicht zugeordneten Speicherplatz. Die Überprüfung zeigt, wie MiniOS zum Bootmenü hinzugefügt wird."
+
+#: lib/main_installer.py:4123
 #, python-brace-format
 msgid "Not available: {reason}"
 msgstr "Nicht verfügbar: {reason}"
 
-#: lib/main_installer.py:4063
+#: lib/main_installer.py:4132
 msgid "These staged changes have not been written to disk."
 msgstr "Diese vorbereiteten Änderungen wurden noch nicht auf die Festplatte geschrieben."
 
-#: lib/main_installer.py:4064
+#: lib/main_installer.py:4133
 msgid "Discard Changes"
 msgstr "Änderungen verwerfen"
 
-#: lib/main_installer.py:4078
+#: lib/main_installer.py:4147
 msgid "Stage exact changes below. No disk commands run until Install."
 msgstr "Planen Sie die exakten Änderungen unten. Es werden keine Festplattenbefehle ausgeführt, bevor Sie Installieren wählen."
 
-#: lib/main_installer.py:4082
+#: lib/main_installer.py:4151
 msgid "Select an eligible GPT or primary-MBR disk first."
 msgstr "Wählen Sie zuerst eine geeignete GPT- oder primäre MBR-Festplatte aus."
 
-#: lib/main_installer.py:4135
+#: lib/main_installer.py:4204
 #, python-brace-format
 msgid "Free space: {size} sectors"
 msgstr "Freier Speicher: {size} Sektoren"
 
-#: lib/main_installer.py:4141
+#: lib/main_installer.py:4210
 #, python-brace-format
 msgid "New partition: {size} sectors"
 msgstr "Neue Partition: {size} Sektoren"
 
-#: lib/main_installer.py:4152
+#: lib/main_installer.py:4221
 msgid "Create…"
 msgstr "Erstellen…"
 
-#: lib/main_installer.py:4152
+#: lib/main_installer.py:4221
 msgid "Edit / Use as…"
 msgstr "Bearbeiten / Verwenden als…"
 
-#: lib/main_installer.py:4153
+#: lib/main_installer.py:4222
 msgid "Resize…"
 msgstr "Größe ändern…"
 
-#: lib/main_installer.py:4153
+#: lib/main_installer.py:4222
 msgid "Delete"
 msgstr "Löschen"
 
-#: lib/main_installer.py:4154
+#: lib/main_installer.py:4223
 msgid "Undo last"
 msgstr "Letzte Aktion rückgängig machen"
 
-#: lib/main_installer.py:4154
+#: lib/main_installer.py:4223
 msgid "Reset staged changes"
 msgstr "Zurücksetzen der vorgemerkten Änderungen"
 
-#: lib/main_installer.py:4164
+#: lib/main_installer.py:4233
 msgid "Valid staged plan.  "
 msgstr "Gültiger geplanter Plan.  "
 
-#: lib/main_installer.py:4178
+#: lib/main_installer.py:4247
 msgid "This only stages the change. Nothing will be written to disk until the final confirmation."
 msgstr "Dies bereitet die Änderung nur vor. Es wird erst nach der endgültigen Bestätigung auf die Festplatte geschrieben."
 
-#: lib/main_installer.py:4179
+#: lib/main_installer.py:4248
 msgid "Stage Change"
 msgstr "Änderung vorbereiten"
 
-#: lib/main_installer.py:4185
+#: lib/main_installer.py:4254
 msgid "Select a free-space row first."
 msgstr "Wählen Sie zuerst eine Zeile mit freiem Speicher aus."
 
-#: lib/main_installer.py:4187
+#: lib/main_installer.py:4256
 msgid "Select unallocated free space, not a staged partition."
 msgstr "Wählen Sie nicht zugewiesenen freien Speicher, keine geplante Partition."
 
-#: lib/main_installer.py:4192
+#: lib/main_installer.py:4261
 msgid "Create partition"
 msgstr "Partition erstellen"
 
-#: lib/main_installer.py:4195
+#: lib/main_installer.py:4264
 msgid "Exact aligned size (sectors):"
 msgstr "Exakt ausgerichtete Größe (Sektoren):"
 
-#: lib/main_installer.py:4197 lib/main_installer.py:4224
-#: lib/main_installer.py:4245 lib/main_installer.py:5015
+#: lib/main_installer.py:4266 lib/main_installer.py:4293
+#: lib/main_installer.py:4314 lib/main_installer.py:5113
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: lib/main_installer.py:4198
+#: lib/main_installer.py:4267
 msgid "Stage create"
 msgstr "Erstellung planen"
 
-#: lib/main_installer.py:4203
+#: lib/main_installer.py:4272
 msgid "Stage creation of a new partition?"
 msgstr "Erstellung einer neuen Partition planen?"
 
-#: lib/main_installer.py:4210 lib/main_installer.py:4217
-#: lib/main_installer.py:4236
+#: lib/main_installer.py:4279 lib/main_installer.py:4286
+#: lib/main_installer.py:4305
 msgid "Select an existing partition first."
 msgstr "Wählen Sie zuerst eine bestehende Partition aus."
 
-#: lib/main_installer.py:4211
+#: lib/main_installer.py:4280
 msgid "Stage deletion of the selected partition?"
 msgstr "Löschen der ausgewählten Partition planen?"
 
-#: lib/main_installer.py:4218
+#: lib/main_installer.py:4287
 msgid "Resize partition"
 msgstr "Partition vergrößern/verkleinern"
 
-#: lib/main_installer.py:4225
+#: lib/main_installer.py:4294
 msgid "Stage resize"
 msgstr "Größenänderung planen"
 
-#: lib/main_installer.py:4230
+#: lib/main_installer.py:4299
 msgid "Stage resize of the selected partition?"
 msgstr "Größenänderung der ausgewählten Partition planen?"
 
-#: lib/main_installer.py:4237
+#: lib/main_installer.py:4306
 msgid "Use partition as"
 msgstr "Partition verwenden als"
 
-#: lib/main_installer.py:4241
+#: lib/main_installer.py:4310
 msgid "Format"
 msgstr "Formatieren"
 
-#: lib/main_installer.py:4243
+#: lib/main_installer.py:4312
 msgid "Mountpoint:"
 msgstr "Einhängepunkt:"
 
-#: lib/main_installer.py:4246
+#: lib/main_installer.py:4315
 msgid "Use partition"
 msgstr "Partition verwenden"
 
-#: lib/main_installer.py:4254
+#: lib/main_installer.py:4323
 msgid "Stage formatting of the selected partition?"
 msgstr "Formatieren der ausgewählten Partition planen?"
 
-#: lib/main_installer.py:4261
+#: lib/main_installer.py:4330
 msgid "Reset all staged manual partition changes?"
 msgstr "Alle geplanten Änderungen der manuellen Partitionierung zurücksetzen?"
 
-#: lib/main_installer.py:4318
+#: lib/main_installer.py:4387
 #, python-brace-format
 msgid "Not enough space for selected modules (need at least {need} MiB)"
 msgstr "Nicht genügend Speicherplatz für die ausgewählten Module (mindestens {need} MiB erforderlich)"
 
-#: lib/main_installer.py:4330
+#: lib/main_installer.py:4399
 #, python-brace-format
 msgid "Required resize tools are missing: {packages}"
 msgstr "Erforderliche Resize-Tools fehlen: {packages}"
 
-#: lib/main_installer.py:4343
+#: lib/main_installer.py:4412
 #, python-brace-format
 msgid "Will shrink {path} ({filesystem}) without moving its start."
 msgstr "{path} ({filesystem}) wird verkleinert, ohne den Anfang zu verschieben."
 
-#: lib/main_installer.py:4397
+#: lib/main_installer.py:4466
 msgid "Install required resize tools?"
 msgstr "Erforderliche Resize-Tools installieren?"
 
-#: lib/main_installer.py:4398
+#: lib/main_installer.py:4467
 #, python-brace-format
 msgid "The following packages will be downloaded and installed in the live session: {packages}"
 msgstr "Die folgenden Pakete werden im Live-System heruntergeladen und installiert: {packages}"
 
-#: lib/main_installer.py:4408
+#: lib/main_installer.py:4477
 #, python-brace-format
 msgid "Could not install resize tools: {error}"
 msgstr "Resize-Tools konnten nicht installiert werden: {error}"
 
-#: lib/main_installer.py:4449
+#: lib/main_installer.py:4518
 #, python-brace-format
 msgid "Mounted partitions will be unmounted: {points}"
 msgstr "Eingehängte Partitionen werden ausgehängt: {points}"
 
-#: lib/main_installer.py:4492
+#: lib/main_installer.py:4561
 msgid "This disk has mounted partitions. Erase-all will unmount and wipe them."
 msgstr "Auf diesem Datenträger sind Partitionen eingehängt. 'Alles löschen' wird sie aushängen und löschen."
 
-#: lib/main_installer.py:4517
+#: lib/main_installer.py:4596
 msgid "Discard staged manual partition changes and switch disks?"
 msgstr "Geplante Änderungen der manuellen Partitionierung verwerfen und Festplatte wechseln?"
 
-#: lib/main_installer.py:4554
+#: lib/main_installer.py:4636
 msgid "Installation Error"
 msgstr "Installationsfehler"
 
-#: lib/main_installer.py:4561
+#: lib/main_installer.py:4642
+msgid "The selected ISO has not been measured yet."
+msgstr "Das ausgewählte ISO-Image wurde noch nicht gemessen."
+
+#: lib/main_installer.py:4647
 msgid "No target disk selected."
 msgstr "Kein Ziellaufwerk ausgewählt."
 
-#: lib/main_installer.py:4570 lib/native_deploy.py:1424
+#: lib/main_installer.py:4656 lib/native_deploy.py:1528
 msgid "No validated manual partitioning plan selected."
 msgstr "Kein gültiger manueller Partitionierungsplan ausgewählt."
 
-#: lib/main_installer.py:4572
+#: lib/main_installer.py:4658
 msgid "Manual partition layout changed; return to Partitioning and review it again."
 msgstr "Manuelles Partitionslayout geändert; bitte zur Partitionierung zurückkehren und erneut überprüfen."
 
-#: lib/main_installer.py:4619
+#: lib/main_installer.py:4708
 #, python-brace-format
 msgid "Remote access services: {services}"
 msgstr "Remote-Access-Dienste: {services}"
 
-#: lib/main_installer.py:4621
+#: lib/main_installer.py:4710
 msgid "Remote access services: none enabled"
 msgstr "Fernzugriffsdienste: keine aktiviert"
 
-#: lib/main_installer.py:4642
+#: lib/main_installer.py:4731
 msgid "This older MiniOS image may not support every setting in the selected security profile."
 msgstr "Dieses ältere MiniOS-Image unterstützt möglicherweise nicht jede Einstellung im gewählten Sicherheitsprofil."
 
-#: lib/main_installer.py:4644
+#: lib/main_installer.py:4733
 msgid "Some settings in the selected security profile are not supported by this MiniOS image."
 msgstr "Einige Einstellungen im gewählten Sicherheitsprofil werden von diesem MiniOS-Image nicht unterstützt."
 
-#: lib/main_installer.py:4649
+#: lib/main_installer.py:4738
 msgid "Review Changes"
 msgstr "Änderungen überprüfen"
 
-#: lib/main_installer.py:4650
+#: lib/main_installer.py:4739
 msgid "Nothing has been written yet. Confirm the exact disk actions below before continuing."
 msgstr "Es wurde noch nichts geschrieben. Überprüfen Sie die unten aufgeführten Laufwerksaktionen genau, bevor Sie fortfahren."
 
-#: lib/main_installer.py:4673
+#: lib/main_installer.py:4745
+#, python-brace-format
+msgid "Source ISO: {path}"
+msgstr "Quell-ISO: {path}"
+
+#: lib/main_installer.py:4764
 msgid "Go back to Partitioning and choose a different disk or installation method."
 msgstr "Gehen Sie zurück zur Partitionierung und wählen Sie ein anderes Laufwerk oder eine andere Installationsmethode."
 
-#: lib/main_installer.py:4692
+#: lib/main_installer.py:4783
 msgid "WARNING: This action is irreversible!"
 msgstr "WARNUNG: Diese Aktion kann nicht rückgängig gemacht werden!"
 
-#: lib/main_installer.py:4700 lib/main_installer.py:4702
+#: lib/main_installer.py:4791 lib/main_installer.py:4793
 msgid "I understand that all data on this disk will be permanently erased."
 msgstr "Ich verstehe, dass alle Daten auf diesem Laufwerk dauerhaft gelöscht werden."
 
-#: lib/main_installer.py:4739
+#: lib/main_installer.py:4830
 msgid "UEFI/GPT layout (no BIOS bootloader)"
 msgstr "UEFI/GPT-Layout (kein BIOS-Bootloader)"
 
-#: lib/main_installer.py:4741
+#: lib/main_installer.py:4833
+msgid "MBR layout with BIOS and UEFI boot"
+msgstr "MBR-Layout mit BIOS- und UEFI-Boot"
+
+#: lib/main_installer.py:4834
 msgid "UEFI/MBR layout (no BIOS bootloader)"
 msgstr "UEFI/MBR-Layout (kein BIOS-Bootloader)"
 
-#: lib/main_installer.py:4743
+#: lib/main_installer.py:4836
 msgid "BIOS/MBR layout with bootloader"
 msgstr "BIOS/MBR-Layout mit Bootloader"
 
-#: lib/main_installer.py:4748
+#: lib/main_installer.py:4841
 msgid "Target disk:"
 msgstr "Ziellaufwerk:"
 
-#: lib/main_installer.py:4753
+#: lib/main_installer.py:4846
 msgid "Target"
 msgstr "Ziel"
 
-#: lib/main_installer.py:4762
+#: lib/main_installer.py:4855
 msgid "Existing partition will be resized"
 msgstr "Vorhandene Partition wird verkleinert"
 
-#: lib/main_installer.py:4764
+#: lib/main_installer.py:4857
 msgid "Back up important data before continuing. This installation shrinks an existing filesystem and changes the partition table. If resizing fails or the installation is interrupted, data may be lost. Installing alongside another system also changes boot configuration, so boot repair may be required."
 msgstr "Sichern Sie wichtige Daten, bevor Sie fortfahren. Diese Installation verkleinert ein bestehendes Dateisystem und ändert die Partitionstabelle. Falls das Verkleinern fehlschlägt oder die Installation unterbrochen wird, können Daten verloren gehen. Die Installation neben einem anderen System ändert außerdem die Boot-Konfiguration, sodass eventuell eine Reparatur des Bootloaders erforderlich ist."
 
-#: lib/main_installer.py:4772 lib/main_installer.py:4773
+#: lib/main_installer.py:4865 lib/main_installer.py:4866
 msgid "I understand that resizing an existing partition can cause data loss."
 msgstr "Mir ist bewusst, dass das Verkleinern einer bestehenden Partition zu Datenverlust führen kann."
 
-#: lib/main_installer.py:4795
+#: lib/main_installer.py:4888
 msgid "Partition plan"
 msgstr "Partitionsplan"
 
-#: lib/main_installer.py:4801
+#: lib/main_installer.py:4894
 msgid "Installation mode"
 msgstr "Installationsmodus"
 
-#: lib/main_installer.py:4806
+#: lib/main_installer.py:4899
 msgid "Changes will be saved directly on the MiniOS partition."
 msgstr "Änderungen werden direkt auf der MiniOS-Partition gespeichert."
 
-#: lib/main_installer.py:4807
+#: lib/main_installer.py:4900
 #, python-brace-format
 msgid "Expandable saved changes: up to {size} MiB."
 msgstr "Erweiterbare gespeicherte Änderungen: bis zu {size} MiB."
 
-#: lib/main_installer.py:4808
+#: lib/main_installer.py:4901
 #, python-brace-format
 msgid "Thin block saved changes: up to {size} MiB."
 msgstr "Thin Block gespeicherte Änderungen: bis zu {size} MiB."
 
-#: lib/main_installer.py:4809
+#: lib/main_installer.py:4902
 #, python-brace-format
 msgid "Split VMDK saved changes: up to {size} MiB."
 msgstr "Geteilte VMDK-gespeicherte Änderungen: bis zu {size} MiB."
 
-#: lib/main_installer.py:4810
+#: lib/main_installer.py:4903
 #, python-brace-format
 msgid "Fixed-size saved changes: {size} MiB reserved."
 msgstr "Gespeicherte Änderungen mit fester Größe: {size} MiB reserviert."
 
-#: lib/main_installer.py:4814
+#: lib/main_installer.py:4907
 #, python-brace-format
 msgid "DynBlk compression: {compression}."
 msgstr "DynBlk-Komprimierung: {compression}."
 
-#: lib/main_installer.py:4817
+#: lib/main_installer.py:4910
 msgid "Encrypted with LUKS2 using the session password entered during installation."
 msgstr "Verschlüsselt mit LUKS2 unter Verwendung des während der Installation eingegebenen Sitzungspassworts."
 
-#: lib/main_installer.py:4820
+#: lib/main_installer.py:4913
 msgid "Session storage"
 msgstr "Sitzungsspeicher"
 
-#: lib/main_installer.py:4822
+#: lib/main_installer.py:4915
 msgid "Security profile"
 msgstr "Sicherheitsprofil"
 
-#: lib/main_installer.py:4830
+#: lib/main_installer.py:4923
 msgid "Root account will be locked."
 msgstr "Root-Konto wird gesperrt."
 
-#: lib/main_installer.py:4832
+#: lib/main_installer.py:4925
 #, python-brace-format
 msgid "Network: static IPv4 on {interface} ({address}/{prefix})"
 msgstr "Netzwerk: statische IPv4 auf {interface} ({address}/{prefix})"
 
-#: lib/main_installer.py:4838
+#: lib/main_installer.py:4931
 msgid "Network: automatic (DHCP)"
 msgstr "Netzwerk: automatisch (DHCP)"
 
-#: lib/main_installer.py:4840
+#: lib/main_installer.py:4933
 #, python-brace-format
 msgid "user {user}, host {host}, locale {locale}, timezone {timezone}, keyboard {keyboard}"
 msgstr "Benutzer {user}, Host {host}, Gebietsschema {locale}, Zeitzone {timezone}, Tastatur {keyboard}"
 
-#: lib/main_installer.py:4841 lib/main_installer.py:4842
-#: lib/main_installer.py:4843 lib/main_installer.py:4844
-#: lib/main_installer.py:4845
+#: lib/main_installer.py:4934 lib/main_installer.py:4935
+#: lib/main_installer.py:4936 lib/main_installer.py:4937
+#: lib/main_installer.py:4938
 msgid "unchanged"
 msgstr "unverändert"
 
-#: lib/main_installer.py:4856
+#: lib/main_installer.py:4950
 #, python-brace-format
 msgid "{selected} of {total}"
 msgstr "{selected} von {total}"
 
-#: lib/main_installer.py:4858
+#: lib/main_installer.py:4952
 msgid "Selected modules"
 msgstr "Ausgewählte Module"
 
-#: lib/main_installer.py:4874
+#: lib/main_installer.py:4968
 #, python-brace-format
 msgid "Some packages needed for a standard native bootloader are missing: {packages}"
 msgstr "Einige für einen Standard-Native-Bootloader benötigte Pakete fehlen: {packages}"
 
-#: lib/main_installer.py:4880
+#: lib/main_installer.py:4974
 msgid "Download missing packages now (recommended)"
 msgstr "Fehlende Pakete jetzt herunterladen (empfohlen)"
 
-#: lib/main_installer.py:4886
+#: lib/main_installer.py:4980
 msgid "Recommended for most users. The installer will download the missing boot packages now, so the installed system starts like a normal Linux system and future kernel updates are handled normally. This requires internet access."
 msgstr "Empfohlen für die meisten Nutzer. Der Installer lädt jetzt die fehlenden Boot-Pakete herunter, damit das installierte System wie ein normales Linux-System startet und zukünftige Kernel-Updates wie gewohnt durchgeführt werden. Dafür ist eine Internetverbindung erforderlich."
 
-#: lib/main_installer.py:4890
+#: lib/main_installer.py:4984
 msgid "Use only if you must install without internet. The installer will use a basic fallback setup where possible. The installed system may have limited bootloader and kernel update support. If you are not sure, keep this checked."
 msgstr "Nur verwenden, wenn Sie ohne Internet installieren müssen. Der Installer nutzt, wo möglich, eine einfache Fallback-Konfiguration. Das installierte System kann eingeschränkte Unterstützung für Bootloader- und Kernel-Updates haben. Wenn Sie unsicher sind, lassen Sie diese Option aktiviert."
 
-#: lib/main_installer.py:4898
+#: lib/main_installer.py:4992
 msgid "apt-get is not available"
 msgstr "apt-get ist nicht verfügbar"
 
-#: lib/main_installer.py:4900
+#: lib/main_installer.py:4994
 msgid "internet connection is not available"
 msgstr "Internetverbindung ist nicht verfügbar"
 
-#: lib/main_installer.py:4903
+#: lib/main_installer.py:4997
 #, python-brace-format
 msgid "not enough free space in APT cache ({free} MiB available, {need} MiB required)"
 msgstr "Nicht genügend freier Speicher im APT-Cache ({free} MiB verfügbar, {need} MiB benötigt)"
 
-#: lib/main_installer.py:4908
+#: lib/main_installer.py:5002
 msgid "Cannot download yet: "
 msgstr "Download noch nicht möglich: "
 
-#: lib/main_installer.py:4922
+#: lib/main_installer.py:5016
 msgid "This installation cannot use the offline fallback bootloader."
 msgstr "Diese Installation kann den Offline-Fallback-Bootloader nicht verwenden."
 
-#: lib/main_installer.py:4923
+#: lib/main_installer.py:5017
 msgid "Enable package download and connect to the internet before modifying the disk."
 msgstr "Aktivieren Sie den Paket-Download und stellen Sie eine Internetverbindung her, bevor Sie die Festplatte ändern."
 
-#: lib/main_installer.py:4933
+#: lib/main_installer.py:5027
 msgid "Cannot continue while package download is selected."
 msgstr "Fortfahren nicht möglich, solange Paket-Download ausgewählt ist."
 
-#: lib/main_installer.py:4935
+#: lib/main_installer.py:5029
 msgid "Fix the download requirements above, or uncheck package download to continue without it."
 msgstr "Beheben Sie die oben genannten Download-Anforderungen oder deaktivieren Sie den Paket-Download, um ohne ihn fortzufahren."
 
-#: lib/main_installer.py:4941
+#: lib/main_installer.py:5035
 msgid "Required packages"
 msgstr "Erforderliche Pakete"
 
-#: lib/main_installer.py:4947
+#: lib/main_installer.py:5042
+#, python-brace-format
+msgid "Delete everything in {path}:/minios, including saved sessions, installed packages and user modules."
+msgstr "Alles in {path}:/minios löschen, einschließlich gespeicherter Sitzungen, installierter Pakete und Benutzermodule."
+
+#: lib/main_installer.py:5043
 msgid "I understand that the listed manual actions modify existing partitions and can cause permanent data loss."
 msgstr "Mir ist bewusst, dass die aufgeführten manuellen Aktionen bestehende Partitionen verändern und zu dauerhaftem Datenverlust führen können."
 
-#: lib/main_installer.py:4954
+#: lib/main_installer.py:5050
 msgid "Erase disk and install"
 msgstr "Laufwerk löschen und installieren"
 
-#: lib/main_installer.py:4958
+#: lib/main_installer.py:5054
 msgid "Resize and install"
 msgstr "Verkleinern und installieren"
 
-#: lib/main_installer.py:4962
+#: lib/main_installer.py:5058
+msgid "Replace directory and install"
+msgstr "Verzeichnis ersetzen und installieren"
+
+#: lib/main_installer.py:5060
 msgid "Apply manual plan"
 msgstr "Manuellen Plan anwenden"
 
-#: lib/main_installer.py:4973
+#: lib/main_installer.py:5071
 msgid "Installing"
 msgstr "Installation läuft"
 
-#: lib/main_installer.py:4973
+#: lib/main_installer.py:5071
 msgid "Keep this window open until installation finishes."
 msgstr "Lassen Sie dieses Fenster geöffnet, bis die Installation abgeschlossen ist."
 
-#: lib/main_installer.py:4976
+#: lib/main_installer.py:5074
 msgid "Preparing..."
 msgstr "Vorbereitung..."
 
-#: lib/main_installer.py:4999
+#: lib/main_installer.py:5097
 msgid "Show Details"
 msgstr "Details anzeigen"
 
-#: lib/main_installer.py:5041
+#: lib/main_installer.py:5139
 msgid "Cancel requested by user."
 msgstr "Abbruch vom Benutzer angefordert."
 
-#: lib/main_installer.py:5118
+#: lib/main_installer.py:5216
 msgid "Installation was canceled. You can go back and try again."
 msgstr "Die Installation wurde abgebrochen. Sie können zurückgehen und es erneut versuchen."
 
-#: lib/main_installer.py:5127
+#: lib/main_installer.py:5225
 msgid "Installation failed. Check the log above for details."
 msgstr "Installation fehlgeschlagen. Überprüfen Sie das obige Protokoll für Details."
 
-#: lib/main_installer.py:5134
+#: lib/main_installer.py:5232
 msgid "Installation complete. You can keep using this live session, or restart now to boot from the installed system."
 msgstr "Installation abgeschlossen. Sie können diese Live-Sitzung weiter nutzen oder jetzt neu starten, um vom installierten System zu booten."
 
-#: lib/main_installer.py:5151
+#: lib/main_installer.py:5249
 msgid "Complete"
 msgstr "Abgeschlossen"
 
-#: lib/main_installer.py:5151
+#: lib/main_installer.py:5249
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: lib/main_installer.py:5169
+#: lib/main_installer.py:5267
 msgid "Close"
 msgstr "Schließen"
 
-#: lib/main_installer.py:5174
+#: lib/main_installer.py:5272
 msgid "Restart Now"
 msgstr "Jetzt neu starten"
 
-#: lib/main_installer.py:5179
+#: lib/main_installer.py:5277
 msgid "Back to Summary"
 msgstr "Zurück zur Übersicht"
 
-#: lib/main_installer.py:5202
+#: lib/main_installer.py:5300
 msgid "Restart now?"
 msgstr "Jetzt neu starten?"
 
-#: lib/main_installer.py:5203
+#: lib/main_installer.py:5301
 msgid "Save any open work before restarting."
 msgstr "Speichern Sie alle offenen Arbeiten, bevor Sie neu starten."
 
-#: lib/main_installer.py:5204
+#: lib/main_installer.py:5302
 msgid "Restart"
 msgstr "Neustart"
 
-#: lib/main_installer.py:5222
+#: lib/main_installer.py:5320
 msgid "Root Privileges Required"
 msgstr "Root-Rechte erforderlich"
 
-#: lib/main_installer.py:5223
+#: lib/main_installer.py:5321
 msgid "This installer must be run as root."
 msgstr "Dieses Installationsprogramm muss als Root ausgeführt werden."
+
+#: lib/minios_deploy.py:167
+#, python-brace-format
+msgid "{placement} requires {mode} and {partition}"
+msgstr "{placement} erfordert {mode} und {partition}"
+
+#: lib/minios_deploy.py:170
+#, python-brace-format
+msgid "{partition} and {replace} require {placement}"
+msgstr "{partition} und {replace} erfordern {placement}"
+
+#: lib/minios_deploy.py:475 lib/minios_deploy.py:500
+msgid "existing partition for /minios"
+msgstr "vorhandene Partition für /minios"
+
+#: lib/minios_deploy.py:476 lib/minios_deploy.py:501
+msgid "completely delete and replace an existing /minios"
+msgstr "eine bestehende /minios vollständig löschen und ersetzen"
+
+#: lib/minios_deploy.py:490 lib/minios_deploy.py:527
+msgid "use a separate MiniOS ISO for live installation"
+msgstr "eine separate MiniOS ISO für die Live-Installation verwenden"
+
+#: lib/minios_deploy.py:549
+#, python-brace-format
+msgid "{option} is available only for live installation"
+msgstr "{option} ist nur für die Live-Installation verfügbar"
 
 #: lib/mount_utils.py:42 lib/mount_utils.py:55
 msgid "Could not determine filesystem type of "
@@ -2250,428 +2595,479 @@ msgstr "Warnung: update-locale fehlgeschlagen; /etc/default/locale wurde direkt 
 msgid "The generated GRUB configuration requires GRUB 2.12 and cannot be loaded by the IA32 GRUB 2.06 core."
 msgstr "Die erzeugte GRUB-Konfiguration erfordert GRUB 2.12 und kann nicht vom IA32 GRUB 2.06-Core geladen werden."
 
-#: lib/native_deploy.py:689 lib/native_deploy.py:720
+#: lib/native_deploy.py:689 lib/native_deploy.py:722
 msgid "The verified EFI source is missing."
 msgstr "Die verifizierte EFI-Quelle fehlt."
 
-#: lib/native_deploy.py:691 lib/native_deploy.py:718
+#: lib/native_deploy.py:691 lib/native_deploy.py:720
 msgid "The verified EFI source is not a real directory."
 msgstr "Die verifizierte EFI-Quelle ist kein echtes Verzeichnis."
 
-#: lib/native_deploy.py:700 lib/native_deploy.py:724
+#: lib/native_deploy.py:700 lib/native_deploy.py:726
 msgid "The verified EFI source contains an unsafe directory."
 msgstr "Die verifizierte EFI-Quelle enthält ein unsicheres Verzeichnis."
 
-#: lib/native_deploy.py:705 lib/native_deploy.py:727
+#: lib/native_deploy.py:705 lib/native_deploy.py:729
 msgid "The verified EFI source contains an unsafe file."
 msgstr "Die verifizierte EFI-Quelle enthält eine unsichere Datei."
 
-#: lib/native_deploy.py:741
+#: lib/native_deploy.py:714
+#, python-brace-format
+msgid "EFI file failed SHA-256 verification: {name}"
+msgstr "EFI-Datei konnte die SHA-256-Prüfung nicht bestehen: {name}"
+
+#: lib/native_deploy.py:743
 msgid "The verified EFI manifest references an unsafe file."
 msgstr "Das verifizierte EFI-Manifest verweist auf eine unsichere Datei."
 
-#: lib/native_deploy.py:761
+#: lib/native_deploy.py:763
 msgid "The live medium has no valid EFI architecture contract."
 msgstr "Das Live-Medium besitzt keinen gültigen EFI-Architekturvertrag."
 
-#: lib/native_deploy.py:763
+#: lib/native_deploy.py:765
 msgid "The live medium has an unsupported EFI architecture contract."
 msgstr "Das Live-Medium verwendet einen nicht unterstützten EFI-Architekturvertrag."
 
-#: lib/native_deploy.py:766 lib/native_deploy.py:770
+#: lib/native_deploy.py:768 lib/native_deploy.py:772
 msgid "The live medium EFI architecture contract is incomplete."
 msgstr "Der EFI-Architekturvertrag des Live-Mediums ist unvollständig."
 
-#: lib/native_deploy.py:772
+#: lib/native_deploy.py:774
 msgid "The IA32 EFI chain must use the Bookworm GRUB 2.06 compatibility core."
 msgstr "Die IA32-EFI-Kette muss den Bookworm GRUB 2.06-Kompatibilitäts-Core verwenden."
 
-#: lib/native_deploy.py:775
+#: lib/native_deploy.py:777
 msgid "The Debian x64 EFI chain must use the Trixie GRUB 2.12 core."
 msgstr "Die Debian x64-EFI-Kette muss den Trixie GRUB 2.12-Core verwenden."
 
-#: lib/native_deploy.py:778
+#: lib/native_deploy.py:780
 msgid "The x64 EFI chain has no supported GRUB version contract."
 msgstr "Die x64-EFI-Kette hat keinen unterstützten GRUB-Versionsvertrag."
 
-#: lib/native_deploy.py:781
+#: lib/native_deploy.py:783
 msgid "The live medium EFI manifest has no verified files."
 msgstr "Das EFI-Manifest des Live-Mediums enthält keine verifizierten Dateien."
 
-#: lib/native_deploy.py:794
+#: lib/native_deploy.py:796
 msgid "The live medium EFI architecture contract has an unsafe loader path."
 msgstr "Der EFI-Architekturvertrag des Live-Mediums enthält einen unsicheren Loader-Pfad."
 
-#: lib/native_deploy.py:800
+#: lib/native_deploy.py:802
 msgid "The verified EFI loader is missing."
 msgstr "Der verifizierte EFI-Loader fehlt."
 
-#: lib/native_deploy.py:802
+#: lib/native_deploy.py:804
 msgid "The verified EFI loader does not match its manifest."
 msgstr "Der verifizierte EFI-Loader stimmt nicht mit seinem Manifest überein."
 
-#: lib/native_deploy.py:820
+#: lib/native_deploy.py:822
 msgid "The verified EFI GRUB binary is unsafe."
 msgstr "Die verifizierte EFI-GRUB-Binärdatei ist unsicher."
 
-#: lib/native_deploy.py:824
+#: lib/native_deploy.py:826
 msgid "The verified EFI GRUB binary is missing."
 msgstr "Die verifizierte EFI-GRUB-Binärdatei fehlt."
 
-#: lib/native_deploy.py:828
+#: lib/native_deploy.py:830
 msgid "The verified EFI GRUB vendor prefix is ambiguous."
 msgstr "Das verifizierte EFI-GRUB-Vendor-Präfix ist mehrdeutig."
 
-#: lib/native_deploy.py:845
+#: lib/native_deploy.py:839
+msgid "Cannot identify the filesystem containing the GRUB configuration."
+msgstr "Das Dateisystem mit der GRUB-Konfiguration kann nicht identifiziert werden."
+
+#: lib/native_deploy.py:849
+msgid "The target filesystem UUID is missing or ambiguous."
+msgstr "Die Ziel-Dateisystem-UUID fehlt oder ist nicht eindeutig."
+
+#: lib/native_deploy.py:858
+msgid "Cannot identify the mounted boot filesystem."
+msgstr "Das eingehängte Boot-Dateisystem kann nicht identifiziert werden."
+
+#: lib/native_deploy.py:865
 msgid "The native root filesystem has an unsafe UUID."
 msgstr "Das native Root-Dateisystem hat eine unsichere UUID."
 
-#: lib/native_deploy.py:848
+#: lib/native_deploy.py:868
 msgid "The native boot path is unsafe."
 msgstr "Der native Boot-Pfad ist unsicher."
 
-#: lib/native_deploy.py:866
+#: lib/native_deploy.py:886
 msgid "Offline UEFI fallback is supported only with a newly created EFI system partition."
 msgstr "Offline-UEFI-Fallback wird nur mit einer neu erstellten EFI-Systempartition unterstützt."
 
-#: lib/native_deploy.py:870
+#: lib/native_deploy.py:890
 msgid "GRUB tools are not available; using the verified offline UEFI fallback."
 msgstr "GRUB-Tools sind nicht verfügbar; verwende den verifizierten Offline-UEFI-Fallback."
 
-#: lib/native_deploy.py:925
+#: lib/native_deploy.py:953
 msgid "The reused EFI system partition does not belong to the target disk."
 msgstr "Die wiederverwendete EFI-Systempartition gehört nicht zur Zieldisk."
 
-#: lib/native_deploy.py:928
+#: lib/native_deploy.py:956
 msgid "Existing UEFI boot entries cannot be read."
 msgstr "Vorhandene UEFI-Boot-Einträge können nicht gelesen werden."
 
-#: lib/native_deploy.py:935
+#: lib/native_deploy.py:958
+msgid "UEFI boot order changed after confirmation."
+msgstr "Die UEFI-Startreihenfolge wurde nach Bestätigung geändert."
+
+#: lib/native_deploy.py:965
 msgid "The reused EFI system partition has no stable partition identity."
 msgstr "Die wiederverwendete EFI-Systempartition hat keine stabile Partitionskennung."
 
-#: lib/native_deploy.py:944
+#: lib/native_deploy.py:968
+msgid "A conflicting or inactive MiniOS firmware entry already exists."
+msgstr "Ein widersprüchlicher oder inaktiver MiniOS Firmware-Eintrag ist bereits vorhanden."
+
+#: lib/native_deploy.py:973
+msgid "Existing UEFI boot order cannot be preserved."
+msgstr "Die bestehende UEFI-Startreihenfolge kann nicht beibehalten werden."
+
+#: lib/native_deploy.py:980
 msgid "The MiniOS UEFI boot entry could not be created."
 msgstr "Der MiniOS-UEFI-Boot-Eintrag konnte nicht erstellt werden."
 
-#: lib/native_deploy.py:947 lib/native_deploy.py:955
+#: lib/native_deploy.py:983 lib/native_deploy.py:990
 msgid "The MiniOS UEFI boot entry could not be verified."
 msgstr "Der MiniOS-UEFI-Boot-Eintrag konnte nicht verifiziert werden."
 
-#: lib/native_deploy.py:963
+#: lib/native_deploy.py:998
+msgid "The updated UEFI boot order could not be verified."
+msgstr "Die aktualisierte UEFI-Startreihenfolge konnte nicht verifiziert werden."
+
+#: lib/native_deploy.py:1025
+#, python-brace-format
+msgid "An interrupted EFI update may have left a previous MiniOS loader at {backup} on the EFI system partition. Do not start another update. Inspect EFI/minios and the backup and verify which installation each belongs to. If EFI/minios is missing and the backup is the correct loader, restore it to EFI/minios. If both exist, verify the matching installation before restoring or removing anything."
+msgstr "Ein unterbrochenes EFI-Update hat möglicherweise einen vorherigen MiniOS-Loader unter {backup} auf der EFI-Systempartition hinterlassen. Starten Sie kein weiteres Update. Überprüfen Sie EFI/minios und das Backup und stellen Sie fest, zu welcher Installation sie jeweils gehören. Falls EFI/minios fehlt und das Backup der richtige Loader ist, stellen Sie ihn in EFI/minios wieder her. Wenn beide vorhanden sind, prüfen Sie die zugehörige Installation, bevor Sie etwas wiederherstellen oder entfernen."
+
+#: lib/native_deploy.py:1040
 msgid "The EFI destination is not a real directory."
 msgstr "Das EFI-Ziel ist kein echtes Verzeichnis."
 
-#: lib/native_deploy.py:991 lib/native_deploy.py:1324
+#: lib/native_deploy.py:1071 lib/native_deploy.py:1428
 #, python-brace-format
 msgid "The reused EFI system partition has an unsafe {vendor} directory."
 msgstr "Die wiederverwendete EFI-Systempartition enthält ein unsicheres {vendor}-Verzeichnis."
 
-#: lib/native_deploy.py:1001 lib/native_deploy.py:1334
+#: lib/native_deploy.py:1081 lib/native_deploy.py:1437
 #, python-brace-format
 msgid "The reused EFI system partition has a conflicting {vendor} boot configuration."
 msgstr "Die wiederverwendete EFI-Systempartition hat eine widersprüchliche {vendor}-Boot-Konfiguration."
 
-#: lib/native_deploy.py:1009 lib/native_deploy.py:1339
+#: lib/native_deploy.py:1089 lib/native_deploy.py:1442
 #, python-brace-format
 msgid "The reused EFI system partition has a conflicting {vendor} module tree."
 msgstr "Die wiederverwendete EFI-Systempartition enthält einen widersprüchlichen {vendor}-Modulbaum."
 
-#: lib/native_deploy.py:1028 lib/native_deploy.py:1318
+#: lib/native_deploy.py:1109
+msgid "The existing MiniOS EFI loader belongs to another installation."
+msgstr "Der vorhandene MiniOS EFI-Loader gehört zu einer anderen Installation."
+
+#: lib/native_deploy.py:1111
+msgid "EFI/minios appeared after confirmation; the existing loader was not replaced."
+msgstr "EFI/minios erschien nach Bestätigung; der vorhandene Loader wurde nicht ersetzt."
+
+#: lib/native_deploy.py:1113
 msgid "The MiniOS EFI destination is not a real directory."
 msgstr "Das MiniOS-EFI-Ziel ist kein echtes Verzeichnis."
 
-#: lib/native_deploy.py:1036
+#: lib/native_deploy.py:1123
 msgid "A reused EFI system partition requires a MiniOS firmware boot entry."
 msgstr "Eine wiederverwendete EFI-Systempartition erfordert einen MiniOS-Firmware-Boot-Eintrag."
 
-#: lib/native_deploy.py:1088
+#: lib/native_deploy.py:1177
 #, python-brace-format
 msgid "EFI publication failed and the original EFI tree remains at {backup}: {error}"
 msgstr "EFI-Veröffentlichung fehlgeschlagen, der ursprüngliche EFI-Baum bleibt unter {backup} erhalten: {error}"
 
-#: lib/native_deploy.py:1093
+#: lib/native_deploy.py:1182
 #, python-brace-format
 msgid "EFI publication failed and its partial destination could not be removed: {error}"
 msgstr "EFI-Veröffentlichung fehlgeschlagen und das teilweise Ziel konnte nicht entfernt werden: {error}"
 
-#: lib/native_deploy.py:1114
+#: lib/native_deploy.py:1207
 msgid "GRUB configuration generator not found in installed system."
 msgstr "GRUB-Konfigurationsgenerator im installierten System nicht gefunden."
 
-#: lib/native_deploy.py:1122
+#: lib/native_deploy.py:1215
 msgid "os-prober failed; refusing to create an incomplete multiboot configuration."
 msgstr "os-prober ist fehlgeschlagen; unvollständige Multiboot-Konfiguration wird nicht erstellt."
 
-#: lib/native_deploy.py:1124
+#: lib/native_deploy.py:1217
 msgid "Detected other installed systems:"
 msgstr "Andere installierte Systeme erkannt:"
 
-#: lib/native_deploy.py:1130
+#: lib/native_deploy.py:1223
 msgid "GRUB configuration was not created."
 msgstr "GRUB-Konfiguration wurde nicht erstellt."
 
-#: lib/native_deploy.py:1141
+#: lib/native_deploy.py:1234
 msgid "The live medium has no verified EFI chain."
 msgstr "Das Live-Medium enthält keine verifizierte EFI-Kette."
 
-#: lib/native_deploy.py:1145
+#: lib/native_deploy.py:1238
 msgid "The reused EFI system partition has no stable device identity."
 msgstr "Die wiederverwendete EFI-Systempartition hat keine stabile Gerätekennung."
 
-#: lib/native_deploy.py:1157
+#: lib/native_deploy.py:1253
 msgid "Installing native bootloader..."
 msgstr "Nativer Bootloader wird installiert..."
 
-#: lib/native_deploy.py:1168
+#: lib/native_deploy.py:1265
 msgid "Native installation requires GRUB packages in the installed target. Enable package download before modifying the disk."
 msgstr "Für die native Installation werden GRUB-Pakete im Zielsystem benötigt. Aktivieren Sie den Paketdownload, bevor Sie die Festplatte ändern."
 
-#: lib/native_deploy.py:1176
+#: lib/native_deploy.py:1273
 msgid "GRUB is not available; using offline EXTLINUX fallback."
 msgstr "GRUB ist nicht verfügbar; Offline-EXTLINUX-Fallback wird verwendet."
 
-#: lib/native_deploy.py:1201
+#: lib/native_deploy.py:1298
 #, python-brace-format
 msgid "Manual native deployment requires unavailable tools before disk changes: {tools}"
 msgstr "Für die manuelle native Bereitstellung werden nicht verfügbare Tools benötigt, bevor Änderungen an der Festplatte vorgenommen werden können: {tools}"
 
-#: lib/native_deploy.py:1207
+#: lib/native_deploy.py:1304
 #, python-brace-format
 msgid "APT cache prepared: {count} packages, {size:.1f} MiB. Required target packages: {required}"
 msgstr "APT-Cache vorbereitet: {count} Pakete, {size:.1f} MiB. Benötigte Zielpakete: {required}"
 
-#: lib/native_deploy.py:1232
+#: lib/native_deploy.py:1329
 msgid "This manual installation cannot prove its target boot packages without package download before the disk can be modified."
 msgstr "Bei dieser manuellen Installation kann nicht nachgewiesen werden, dass die erforderlichen Boot-Pakete vorhanden sind, solange der Paketdownload vor der Festplattenänderung nicht aktiviert wurde."
 
-#: lib/native_deploy.py:1236
+#: lib/native_deploy.py:1333
 msgid "Required manual-install boot packages cannot be downloaded before disk modification."
 msgstr "Erforderliche Boot-Pakete für die manuelle Installation können vor der Änderung der Festplatte nicht heruntergeladen werden."
 
-#: lib/native_deploy.py:1243
+#: lib/native_deploy.py:1340
 #, python-brace-format
 msgid "Required manual-install boot packages could not be staged before disk modification: {error}"
 msgstr "Erforderliche Boot-Pakete für die manuelle Installation konnten vor der Änderung der Festplatte nicht bereitgestellt werden: {error}"
 
-#: lib/native_deploy.py:1271
+#: lib/native_deploy.py:1368
 #, python-brace-format
 msgid "Validated format-1 kernel {version} before disk modification."
 msgstr "Format-1-Kernel {version} vor der Plattenänderung validiert."
 
-#: lib/native_deploy.py:1290
+#: lib/native_deploy.py:1387
 msgid "Reusing an EFI system partition requires writable UEFI firmware variables before the disk can be modified."
 msgstr "Das Wiederverwenden einer EFI-Systempartition erfordert beschreibbare UEFI-Firmware-Variablen, bevor die Festplatte geändert werden kann."
 
-#: lib/native_deploy.py:1312
+#: lib/native_deploy.py:1414
 msgid "Could not mount the reused EFI system partition for publication validation."
 msgstr "Die wiederverwendete EFI-Systempartition konnte zur Validierung der Veröffentlichung nicht eingehängt werden."
 
-#: lib/native_deploy.py:1347
-msgid "Reused EFI system partition does not have enough free space for transactional publication."
-msgstr "Die wiederverwendete EFI-Systempartition bietet nicht genügend freien Speicherplatz für eine transaktionale Veröffentlichung."
+#: lib/native_deploy.py:1422
+msgid "The shared ESP already contains EFI/minios. A new installation cannot replace that loader."
+msgstr "Die gemeinsame ESP enthält bereits EFI/minios. Eine neue Installation kann diesen Loader nicht ersetzen."
 
-#: lib/native_deploy.py:1355
+#: lib/native_deploy.py:1450
+#, python-brace-format
+msgid "Insufficient space for transactional publication on {esp}: need {need} bytes, have {free}."
+msgstr "Nicht genügend Speicherplatz für die transaktionale Veröffentlichung auf {esp}: benötigt {need} Bytes, vorhanden {free}."
+
+#: lib/native_deploy.py:1459
 msgid "Could not unmount the reused EFI system partition after publication validation."
 msgstr "Die wiederverwendete EFI-Systempartition konnte nach der Validierung der Veröffentlichung nicht ausgehängt werden."
 
-#: lib/native_deploy.py:1386
+#: lib/native_deploy.py:1490
 msgid "The EFI payload does not fit the selected EFI system partition."
 msgstr "Das EFI-Payload passt nicht auf die ausgewählte EFI-Systempartition."
 
-#: lib/native_deploy.py:1464 lib/native_deploy.py:2167
+#: lib/native_deploy.py:1568 lib/native_deploy.py:2283
 msgid "Configuring installed system..."
 msgstr "Installiertes System wird konfiguriert..."
 
-#: lib/native_deploy.py:1619
+#: lib/native_deploy.py:1723
 #, python-brace-format
 msgid "Removing live-only artifact: {path}"
 msgstr "Entferne Live-only-Artefakt: {path}"
 
-#: lib/native_deploy.py:1648
+#: lib/native_deploy.py:1752
 #, python-brace-format
 msgid "Removing live-only packages: {packages}"
 msgstr "Entferne Live-only-Pakete: {packages}"
 
-#: lib/native_deploy.py:1666
+#: lib/native_deploy.py:1770
 msgid "Warning: apt-get not found in target; falling back to dpkg cleanup."
 msgstr "Warnung: apt-get im Zielsystem nicht gefunden; wechsle zu dpkg-Bereinigung."
 
-#: lib/native_deploy.py:1668
+#: lib/native_deploy.py:1772
 msgid "Warning: apt purge failed; trying forced dpkg remove for live-only packages."
 msgstr "Warnung: apt purge fehlgeschlagen; versuche erzwungenes Entfernen mit dpkg für Live-only-Pakete."
 
-#: lib/native_deploy.py:1671
+#: lib/native_deploy.py:1775
 msgid "Warning: live-only package removal failed; continuing with artifact cleanup."
 msgstr "Warnung: Entfernen von Live-only-Paketen fehlgeschlagen; fahre mit Artefaktbereinigung fort."
 
-#: lib/native_deploy.py:1673
+#: lib/native_deploy.py:1777
 msgid "No live-only packages need removal."
 msgstr "Keine Live-only-Pakete müssen entfernt werden."
 
-#: lib/native_deploy.py:1682
+#: lib/native_deploy.py:1786
 msgid "Generating SSH host keys..."
 msgstr "SSH-Hostschlüssel werden generiert..."
 
-#: lib/native_deploy.py:1693
+#: lib/native_deploy.py:1797
 msgid "Generating default SSL snakeoil certificate..."
 msgstr "Standard-SSL-Snakeoil-Zertifikat wird generiert..."
 
-#: lib/native_deploy.py:1705
+#: lib/native_deploy.py:1815
 msgid "No additional native packages are required."
 msgstr "Es sind keine zusätzlichen nativen Pakete erforderlich."
 
-#: lib/native_deploy.py:1713
+#: lib/native_deploy.py:1823
 #, python-brace-format
 msgid "Offline bootloader fallback will be used. Missing optional packages: {packages}"
 msgstr "Offline-Bootloader-Fallback wird verwendet. Fehlende optionale Pakete: {packages}"
 
-#: lib/native_deploy.py:1720
+#: lib/native_deploy.py:1830
 msgid "The mandatory native kernel toolchain was not staged before disk modification."
 msgstr "Die obligatorische native Kernel-Toolchain wurde vor der Plattenänderung nicht bereitgestellt."
 
-#: lib/native_deploy.py:1733
+#: lib/native_deploy.py:1843
 #, python-brace-format
 msgid "Installing packages for standard native system: {packages}"
 msgstr "Pakete für Standard-Nativsystem werden installiert: {packages}"
 
-#: lib/native_deploy.py:1752
+#: lib/native_deploy.py:1862
 msgid "Repairing copied package state from the staged APT cache..."
 msgstr "Repariere kopierten Paketstatus aus dem vorbereiteten APT-Cache..."
 
-#: lib/native_deploy.py:1794
+#: lib/native_deploy.py:1904
 #, python-brace-format
 msgid "Kernel package registration verification failed: {command}"
 msgstr "Überprüfung der Kernel-Paketregistrierung fehlgeschlagen: {command}"
 
-#: lib/native_deploy.py:1796
+#: lib/native_deploy.py:1906
 msgid "Kernel package registration left an inconsistent dpkg database."
 msgstr "Die Kernel-Paketregistrierung hat eine inkonsistente dpkg-Datenbank hinterlassen."
 
-#: lib/native_deploy.py:1800
+#: lib/native_deploy.py:1910
 #, python-brace-format
 msgid "Registered kernel package is an autoremove candidate: {package}"
 msgstr "Das registrierte Kernel-Paket ist ein Autoremove-Kandidat: {package}"
 
-#: lib/native_deploy.py:1812
+#: lib/native_deploy.py:1922
 #, python-brace-format
 msgid "Registered kernel version/status mismatch: {package}"
 msgstr "Versions-/Statusabweichung beim registrierten Kernel-Paket: {package}"
 
-#: lib/native_deploy.py:1822
+#: lib/native_deploy.py:1932
 #, python-brace-format
 msgid "Registered kernel package has no trusted file list: {package}"
 msgstr "Das registrierte Kernel-Paket hat keine vertrauenswürdige Dateiliste: {package}"
 
-#: lib/native_deploy.py:1831
+#: lib/native_deploy.py:1941
 #, python-brace-format
 msgid "Cannot read registered kernel file list: {package}"
 msgstr "Die registrierte Kernel-Dateiliste kann nicht gelesen werden: {package}"
 
-#: lib/native_deploy.py:1838
+#: lib/native_deploy.py:1948
 #, python-brace-format
 msgid "Registered kernel path has no dpkg owner: {path}"
 msgstr "Der registrierte Kernel-Pfad hat keinen dpkg-Eigentümer: {path}"
 
-#: lib/native_deploy.py:1846
+#: lib/native_deploy.py:1956
 msgid "Cannot verify kernel APT marks and holds."
 msgstr "Kernel-APT-Markierungen und Sperren können nicht überprüft werden."
 
-#: lib/native_deploy.py:1853
+#: lib/native_deploy.py:1963
 #, python-brace-format
 msgid "Kernel APT mark/hold mismatch: {package}"
 msgstr "Abweichung bei Kernel-APT-Markierung/Sperre: {package}"
 
-#: lib/native_deploy.py:1881
+#: lib/native_deploy.py:1991
 msgid "depmod is required for format-1 kernel integration."
 msgstr "depmod wird für die Integration von Format-1-Kerneln benötigt."
 
-#: lib/native_deploy.py:1939
+#: lib/native_deploy.py:2049
 #, python-brace-format
 msgid "Using existing user account: {user}"
 msgstr "Vorhandenes Benutzerkonto wird verwendet: {user}"
 
-#: lib/native_deploy.py:1942
+#: lib/native_deploy.py:2052
 #, python-brace-format
 msgid "Creating user account: {user}"
 msgstr "Benutzerkonto wird erstellt: {user}"
 
-#: lib/native_deploy.py:1973
+#: lib/native_deploy.py:2083
 #, python-brace-format
 msgid "Warning: user-setup reported failure after creating {user}; continuing with that account."
 msgstr "Warnung: user-setup meldete einen Fehler nach dem Erstellen von {user}; fahre mit diesem Konto fort."
 
-#: lib/native_deploy.py:1975
+#: lib/native_deploy.py:2085
 msgid "Warning: user-setup failed; falling back to useradd."
 msgstr "Warnung: user-setup fehlgeschlagen; wechsle zu useradd."
 
-#: lib/native_deploy.py:1988
+#: lib/native_deploy.py:2098
 msgid "Setting hostname..."
 msgstr "Hostname wird gesetzt..."
 
-#: lib/native_deploy.py:1992
+#: lib/native_deploy.py:2102
 msgid "Setting locale..."
 msgstr "Locale wird gesetzt..."
 
-#: lib/native_deploy.py:1995
+#: lib/native_deploy.py:2105
 msgid "Setting timezone..."
 msgstr "Zeitzone wird gesetzt..."
 
-#: lib/native_deploy.py:2008
+#: lib/native_deploy.py:2118
 msgid "Setting keyboard layout..."
 msgstr "Tastaturlayout wird festgelegt..."
 
-#: lib/native_deploy.py:2018
+#: lib/native_deploy.py:2128
 msgid "Configuring static IPv4 network..."
 msgstr "Statische IPv4-Netzwerk wird konfiguriert..."
 
-#: lib/native_deploy.py:2038
+#: lib/native_deploy.py:2148
 msgid "Root password configured."
 msgstr "Root-Passwort konfiguriert."
 
-#: lib/native_deploy.py:2041
+#: lib/native_deploy.py:2151
 msgid "Locking root account (no root password set)..."
 msgstr "Root-Konto wird gesperrt (kein Root-Passwort gesetzt)..."
 
-#: lib/native_deploy.py:2066
+#: lib/native_deploy.py:2176
 msgid "Full installation is not supported by this live image. Use live installation instead."
 msgstr "Eine vollständige Installation wird von diesem Live-Image nicht unterstützt. Bitte verwenden Sie stattdessen die Live-Installation."
 
-#: lib/native_deploy.py:2105
+#: lib/native_deploy.py:2218
 msgid "Required boot packages cannot be downloaded. Check the internet connection, APT availability, and free cache space before continuing."
 msgstr "Erforderliche Boot-Pakete können nicht heruntergeladen werden. Überprüfen Sie die Internetverbindung, die Verfügbarkeit von APT und den freien Cache-Speicher, bevor Sie fortfahren."
 
-#: lib/native_deploy.py:2107
+#: lib/native_deploy.py:2220
 msgid "Downloading required boot packages before modifying the disk..."
 msgstr "Erforderliche Boot-Pakete werden vor der Änderung des Datenträgers heruntergeladen..."
 
-#: lib/native_deploy.py:2113
+#: lib/native_deploy.py:2226
 #, python-brace-format
 msgid "Required boot packages could not be downloaded before disk modification: {error}"
 msgstr "Erforderliche Boot-Pakete konnten vor der Änderung des Datenträgers nicht heruntergeladen werden: {error}"
 
-#: lib/native_deploy.py:2119
+#: lib/native_deploy.py:2232
 msgid "This installation requires GRUB and os-prober before the disk can be modified. Enable package download and connect to the internet, or choose a single-system erase-all installation."
 msgstr "Für diese Installation werden GRUB und os-prober benötigt, bevor die Festplatte geändert werden kann. Aktivieren Sie den Paket-Download und stellen Sie eine Internetverbindung her, oder wählen Sie eine Einzel-System-Installation mit vollständigem Löschen."
 
-#: lib/native_deploy.py:2127
+#: lib/native_deploy.py:2240
 msgid "The mandatory native kernel toolchain cannot be downloaded before disk modification."
 msgstr "Die obligatorische native Kernel-Toolchain kann vor der Plattenänderung nicht heruntergeladen werden."
 
-#: lib/native_deploy.py:2129
+#: lib/native_deploy.py:2242
 msgid "Downloading the mandatory native kernel toolchain before modifying the disk..."
 msgstr "Die obligatorische native Kernel-Toolchain wird vor der Änderung der Festplatte heruntergeladen..."
 
-#: lib/native_deploy.py:2135
+#: lib/native_deploy.py:2248
 #, python-brace-format
 msgid "The mandatory native kernel toolchain could not be staged before disk modification: {error}"
 msgstr "Die obligatorische native Kernel-Toolchain konnte vor der Plattenänderung nicht bereitgestellt werden: {error}"
 
-#: lib/native_deploy.py:2138
+#: lib/native_deploy.py:2251
 msgid "Using the native kernel toolchain already present on the live system."
 msgstr "Verwende die native Kernel-Toolchain, die bereits auf dem Live-System vorhanden ist."
 
-#: lib/native_deploy.py:2179
+#: lib/native_deploy.py:2295
 #, python-brace-format
 msgid "Applying live module user groups to native user: {groups}"
 msgstr "Live-Modul-Benutzergruppen werden auf nativen Benutzer angewendet: {groups}"
@@ -2680,234 +3076,299 @@ msgstr "Live-Modul-Benutzergruppen werden auf nativen Benutzer angewendet: {grou
 msgid "Installation canceled after disk wipe started; the target disk may be partially erased."
 msgstr "Installation abgebrochen, nachdem das Löschen der Festplatte begonnen wurde; das Ziellaufwerk könnte teilweise gelöscht sein."
 
-#: lib/partition_executor.py:90
+#: lib/partition_executor.py:95
 #, python-brace-format
 msgid "Unmounting existing target mounts on {device}"
 msgstr "Vorhandene Ziel-Einhängungen auf {device} werden ausgehängt"
 
-#: lib/partition_executor.py:94
+#: lib/partition_executor.py:101
 msgid "Failed to wipe existing signatures."
 msgstr "Vorhandene Signaturen konnten nicht gelöscht werden."
 
-#: lib/partition_executor.py:99
+#: lib/partition_executor.py:106
 msgid "Failed to create partition table."
 msgstr "Partitionstabelle konnte nicht erstellt werden."
 
-#: lib/partition_executor.py:114
+#: lib/partition_executor.py:123
 #, python-brace-format
 msgid "Failed to create {role} partition."
 msgstr "{role}-Partition konnte nicht erstellt werden."
 
-#: lib/partition_executor.py:120 lib/partition_executor.py:123
+#: lib/partition_executor.py:129 lib/partition_executor.py:132
 msgid "Failed to set ESP flag."
 msgstr "ESP-Flag konnte nicht gesetzt werden."
 
-#: lib/partition_executor.py:133
+#: lib/partition_executor.py:142
 msgid "Warning: kernel partition table re-read reported errors; waiting longer for partition nodes..."
 msgstr "Warnung: Fehler beim erneuten Einlesen der Kernel-Partitionstabelle gemeldet; warte länger auf Partitionsknoten..."
 
-#: lib/partition_executor.py:147
+#: lib/partition_executor.py:156
 #, python-brace-format
 msgid "Planned existing partition no longer exists: {path}"
 msgstr "Die geplante vorhandene Partition existiert nicht mehr: {path}"
 
-#: lib/partition_executor.py:151
+#: lib/partition_executor.py:160
 msgid "Planned existing partition is no longer on the selected target disk."
 msgstr "Die geplante vorhandene Partition befindet sich nicht mehr auf dem ausgewählten Ziellaufwerk."
 
-#: lib/partition_executor.py:161
+#: lib/partition_executor.py:170
 msgid "Planned existing partition no longer has the expected filesystem."
 msgstr "Die geplante vorhandene Partition hat nicht mehr das erwartete Dateisystem."
 
-#: lib/partition_executor.py:171
+#: lib/partition_executor.py:180
 msgid "Partition table changed after the plan was created."
 msgstr "Die Partitionstabelle wurde nach der Erstellung des Plans geändert."
 
-#: lib/partition_executor.py:174
+#: lib/partition_executor.py:183
 msgid "Existing partition geometry changed after the plan was created."
 msgstr "Die Geometrie der bestehenden Partition wurde nach der Erstellung des Plans geändert."
 
-#: lib/partition_executor.py:177
+#: lib/partition_executor.py:186
 msgid "Planned free extent is no longer available."
 msgstr "Der geplante freie Bereich ist nicht mehr verfügbar."
 
-#: lib/partition_executor.py:191
+#: lib/partition_executor.py:200
 msgid "Partition layout does not match the installation plan."
 msgstr "Das Partitionslayout entspricht nicht dem Installationsplan."
 
-#: lib/partition_executor.py:202
+#: lib/partition_executor.py:211
 msgid "A preserved partition changed unexpectedly."
 msgstr "Eine erhaltene Partition hat sich unerwartet geändert."
 
-#: lib/partition_executor.py:209
+#: lib/partition_executor.py:218
 msgid "A created partition does not match the installation plan."
 msgstr "Eine erstellte Partition entspricht nicht dem Installationsplan."
 
-#: lib/partition_executor.py:223
+#: lib/partition_executor.py:232
 msgid "Resized partition did not create the planned free extent."
 msgstr "Die vergrößerte Partition hat den geplanten freien Bereich nicht erzeugt."
 
-#: lib/partition_executor.py:230
+#: lib/partition_executor.py:239
 msgid "ESP reuse plan is incomplete; refusing to modify the disk."
 msgstr "Der ESP-Wiederverwendungsplan ist unvollständig; die Festplatte wird nicht verändert."
 
-#: lib/partition_executor.py:234 lib/partition_executor.py:447
+#: lib/partition_executor.py:243 lib/partition_executor.py:463
 msgid "Planned ESP identity changed after the plan was created."
 msgstr "Die geplante ESP-Identität wurde nach der Erstellung des Plans geändert."
 
-#: lib/partition_executor.py:243
+#: lib/partition_executor.py:252
 msgid "Could not mount the reused ESP for free-space validation."
 msgstr "Die wiederverwendete ESP konnte zur Überprüfung des freien Speicherplatzes nicht eingehängt werden."
 
-#: lib/partition_executor.py:255
-msgid "Reused ESP does not have enough free space for transactional EFI publication."
-msgstr "Die wiederverwendete ESP bietet nicht genügend freien Speicherplatz für eine transaktionale EFI-Veröffentlichung."
+#: lib/partition_executor.py:261
+#, python-brace-format
+msgid "Insufficient space for transactional EFI publication on {esp}: need {need} bytes, have {free}."
+msgstr "Nicht genügend Speicherplatz für die transaktionale EFI-Veröffentlichung auf {esp}: benötigt {need} Bytes, vorhanden {free}."
 
-#: lib/partition_executor.py:263
+#: lib/partition_executor.py:270
 msgid "Could not unmount the reused ESP after validation."
 msgstr "Die wiederverwendete ESP konnte nach der Validierung nicht ausgehängt werden."
 
-#: lib/partition_executor.py:274
+#: lib/partition_executor.py:281
 msgid "EFI tree contains an unsafe directory."
 msgstr "Der EFI-Baum enthält ein unsicheres Verzeichnis."
 
-#: lib/partition_executor.py:278
+#: lib/partition_executor.py:285
 msgid "EFI tree contains an unsafe file."
 msgstr "Der EFI-Baum enthält eine unsichere Datei."
 
-#: lib/partition_executor.py:300
+#: lib/partition_executor.py:307
 msgid "Could not inspect target device stack; refusing erase-all."
 msgstr "Das Zielgeräte-Stack konnte nicht geprüft werden; \"Alles löschen\" wird verweigert."
 
-#: lib/partition_executor.py:302
+#: lib/partition_executor.py:309
 msgid "Target participates in an active mapped storage stack; refusing erase-all."
 msgstr "Das Ziel ist Teil eines aktiven gemappten Storage-Stacks; \"Alles löschen\" wird verweigert."
 
-#: lib/partition_executor.py:307
+#: lib/partition_executor.py:314
 msgid "Target has active block-device holders; refusing erase-all."
 msgstr "Das Ziel hat aktive Block-Device-Halter; \"Alles löschen\" wird verweigert."
 
-#: lib/partition_executor.py:309
+#: lib/partition_executor.py:316
 msgid "Could not inspect target block-device holders; refusing erase-all."
 msgstr "Block-Device-Halter des Ziels konnten nicht geprüft werden; \"Alles löschen\" wird verweigert."
 
-#: lib/partition_executor.py:318
+#: lib/partition_executor.py:325
 msgid "Could not inspect active swap; refusing erase-all."
 msgstr "Aktiver Swap konnte nicht geprüft werden; \"Alles löschen\" wird verweigert."
 
-#: lib/partition_executor.py:320
+#: lib/partition_executor.py:327
 msgid "Failed to disable swap on target disk."
 msgstr "Swap auf dem Ziellaufwerk konnte nicht deaktiviert werden."
 
-#: lib/partition_executor.py:326
+#: lib/partition_executor.py:333
 msgid "Target swap remains active; refusing erase-all."
 msgstr "Der Swap auf dem Ziel bleibt aktiv; \"Alles löschen\" wird verweigert."
 
-#: lib/partition_executor.py:328
+#: lib/partition_executor.py:335
 msgid "Could not recheck active swap; refusing erase-all."
 msgstr "Aktiver Swap konnte nicht erneut geprüft werden; \"Alles löschen\" wird verweigert."
 
-#: lib/partition_executor.py:340
+#: lib/partition_executor.py:347
 #, python-brace-format
 msgid "Refusing to resize a mounted partition: {path}"
 msgstr "Verkleinerung einer eingehängten Partition wird verweigert: {path}"
 
-#: lib/partition_executor.py:346
+#: lib/partition_executor.py:353
 msgid "Partition geometry changed after the resize plan was created."
 msgstr "Die Partitionsgeometrie hat sich nach Erstellung des Resize-Plans geändert."
 
-#: lib/partition_executor.py:349
+#: lib/partition_executor.py:358
 msgid "Filesystem check failed before resize."
 msgstr "Dateisystemprüfung vor dem Verkleinern fehlgeschlagen."
 
-#: lib/partition_executor.py:352
+#: lib/partition_executor.py:361
 msgid "Failed to resize filesystem."
 msgstr "Dateisystem konnte nicht verkleinert werden."
 
-#: lib/partition_executor.py:353
+#: lib/partition_executor.py:362
 msgid "Filesystem check failed after resize."
 msgstr "Dateisystemprüfung nach dem Verkleinern fehlgeschlagen."
 
-#: lib/partition_executor.py:356
+#: lib/partition_executor.py:367
+msgid "NTFS is hibernated, encrypted, unclean, or not safe to resize."
+msgstr "NTFS ist im Ruhezustand, verschlüsselt, unsauber oder nicht sicher zu verkleinern."
+
+#: lib/partition_executor.py:368
 msgid "NTFS check failed before resize."
 msgstr "NTFS-Prüfung vor dem Verkleinern fehlgeschlagen."
 
-#: lib/partition_executor.py:358
+#: lib/partition_executor.py:370
 msgid "NTFS resize validation failed."
 msgstr "NTFS-Resize-Validierung fehlgeschlagen."
 
-#: lib/partition_executor.py:360
+#: lib/partition_executor.py:374
 msgid "Failed to resize NTFS."
 msgstr "NTFS konnte nicht verkleinert werden."
 
-#: lib/partition_executor.py:363
+#: lib/partition_executor.py:377
 msgid "Unsupported resize filesystem."
 msgstr "Nicht unterstütztes Dateisystem für Verkleinerung."
 
-#: lib/partition_executor.py:373
+#: lib/partition_executor.py:387
 msgid "Failed to update resized partition boundary."
 msgstr "Die Grenze der verkleinerten Partition konnte nicht aktualisiert werden."
 
-#: lib/partition_executor.py:380
+#: lib/partition_executor.py:394
 msgid "Kernel partition geometry does not match the resize plan."
 msgstr "Die Kernel-Partitionsgeometrie stimmt nicht mit dem Resize-Plan überein."
 
-#: lib/partition_executor.py:382
+#: lib/partition_executor.py:396
 msgid "NTFS check failed after resize."
 msgstr "NTFS-Prüfung nach dem Verkleinern fehlgeschlagen."
 
-#: lib/partition_executor.py:387
+#: lib/partition_executor.py:401
 #, python-brace-format
 msgid "Failed to format swap on {path}."
 msgstr "Swap auf {path} konnte nicht formatiert werden."
 
-#: lib/partition_executor.py:417
+#: lib/partition_executor.py:431
 #, python-brace-format
 msgid "Partition devices did not appear in time: {missing}"
 msgstr "Partitionsgeräte sind nicht rechtzeitig erschienen: {missing}"
 
-#: lib/partition_executor.py:439
+#: lib/partition_executor.py:442
+msgid "A directory installation must never invoke the partition executor."
+msgstr "Eine Verzeichnisinstallation darf niemals den Partition-Executor aufrufen."
+
+#: lib/partition_executor.py:455
 msgid "BIOS plans must not reuse an EFI system partition."
 msgstr "BIOS-Pläne dürfen keine EFI-Systempartition wiederverwenden."
 
-#: lib/partition_executor.py:457
+#: lib/partition_executor.py:473
 #, python-brace-format
 msgid "Formatting root partition {path} ({fstype})..."
 msgstr "Root-Partition {path} ({fstype}) wird formatiert..."
 
-#: lib/partition_executor.py:464
+#: lib/partition_executor.py:483
 #, python-brace-format
 msgid "Formatting ESP {path}..."
 msgstr "ESP {path} wird formatiert..."
 
-#: lib/partition_executor.py:471
+#: lib/partition_executor.py:490
 msgid "Partition plan does not contain a root partition."
 msgstr "Partitionsplan enthält keine Root-Partition."
 
-#: lib/partition_models.py:128
+#: lib/partition_models.py:129
+msgid "Installation stopped before partition or boot changes."
+msgstr "Die Installation wurde vor Änderungen an Partition oder Bootvorgang gestoppt."
+
+#: lib/partition_models.py:131
+msgid "Partition or filesystem changes may already be present. The new boot entry was not activated."
+msgstr "Partition- oder Dateisystemänderungen könnten bereits vorhanden sein. Der neue Boot-Eintrag wurde nicht aktiviert."
+
+#: lib/partition_models.py:132
+msgid "Boot setup started. Inspect the installation log before retrying; disk changes were not undone."
+msgstr "Boot-Einrichtung gestartet. Überprüfen Sie das Installationsprotokoll, bevor Sie es erneut versuchen; Änderungen an der Festplatte wurden nicht rückgängig gemacht."
+
+#: lib/partition_models.py:155
+msgid "No verified path to preserve the existing BIOS loader. Select another disk or boot under UEFI."
+msgstr "Kein verifizierter Pfad zum Erhalt des bestehenden BIOS-Loaders. Wählen Sie eine andere Festplatte oder starten Sie unter UEFI."
+
+#: lib/partition_models.py:162
+msgid "Cannot inspect the existing UEFI boot entries."
+msgstr "Die vorhandenen UEFI-Start-Einträge können nicht überprüft werden."
+
+#: lib/partition_models.py:166
+msgid "Cannot identify the existing UEFI boot order."
+msgstr "Die bestehende UEFI-Startreihenfolge kann nicht identifiziert werden."
+
+#: lib/partition_models.py:169
+msgid "Automatic installation alongside another OS requires an existing, unambiguous EFI system partition."
+msgstr "Die automatische Installation neben einem anderen Betriebssystem erfordert eine vorhandene, eindeutige EFI-Systempartition."
+
+#: lib/partition_models.py:177
+msgid "Cannot allocate a unique label for Live boot."
+msgstr "Es kann kein eindeutiges Label für den Live-Boot vergeben werden."
+
+#: lib/partition_models.py:182
+msgid "The installation plan changed. Review the disk and boot changes again."
+msgstr "Der Installationsplan hat sich geändert. Überprüfen Sie die Änderungen an Festplatte und Boot erneut."
+
+#: lib/partition_models.py:201
 #, python-brace-format
 msgid "Erase {device} and create a new {table} partition table"
 msgstr "{device} löschen und neue {table}-Partitionstabelle erstellen"
 
-#: lib/partition_models.py:134
+#: lib/partition_models.py:207
 #, python-brace-format
 msgid "Preserve existing partition table on {device}"
 msgstr "Vorhandene Partitionstabelle auf {device} beibehalten"
 
-#: lib/partition_models.py:140
+#: lib/partition_models.py:213
 #, python-brace-format
 msgid "Shrink {path} ({fstype}) from {old} MiB to {new} MiB"
 msgstr "{path} ({fstype}) von {old} MiB auf {new} MiB verkleinern"
 
-#: lib/partition_models.py:150
+#: lib/partition_models.py:222
+#, python-brace-format
+msgid "Completely replace {part}:/minios, deleting all old sessions, modules and personal files."
+msgstr "Ersetze {part}:/minios vollständig und lösche alle alten Sitzungen, Module und persönlichen Dateien."
+
+#: lib/partition_models.py:223
+#, python-brace-format
+msgid "Create {part}:/minios without formatting or resizing."
+msgstr "Erstelle {part}:/minios ohne Formatierung oder Größenänderung."
+
+#: lib/partition_models.py:227
 #, python-brace-format
 msgid "Reuse {path} as {role}"
 msgstr "{path} als {role} wiederverwenden"
 
-#: lib/partition_models.py:155
+#: lib/partition_models.py:232
 #, python-brace-format
 msgid "Create {role} {fstype} partition: {start}MiB-{end}MiB ({size}MiB)"
 msgstr "{role} {fstype}-Partition erstellen: {start}MiB-{end}MiB ({size}MiB)"
+
+#: lib/partition_models.py:242
+#, python-brace-format
+msgid "Boot: add MiniOS to the firmware menu on {esp}; preserve EFI/BOOT and the existing default (Boot{first})."
+msgstr "Boot: Füge MiniOS dem Firmware-Menü auf {esp} hinzu; EFI/BOOT und die bestehende Standardoption (Boot{first}) bleiben erhalten."
+
+#: lib/partition_models.py:245
+#, python-brace-format
+msgid "Boot: append MiniOS to the existing GRUB menu on {part}; preserve its default, MBR and active partition."
+msgstr "Boot: Füge MiniOS dem bestehenden GRUB-Menü auf {part} hinzu; die Standardoption, MBR und aktive Partition bleiben erhalten."
 
 #: lib/partition_planner.py:48
 msgid "The EFI payload does not fit the fixed 100 MiB EFI system partition."
@@ -2929,37 +3390,53 @@ msgstr "Freier GPT-Speicherplatz kann ohne BIOS-on-GPT-Bootloader-Unterstützung
 msgid "UEFI/GPT layout cannot be used with existing MBR free space. Choose Automatic/BIOS-MBR or erase the disk."
 msgstr "UEFI/GPT-Layout kann nicht mit vorhandenem MBR-Freier Speicher verwendet werden. Wählen Sie Automatisch/BIOS-MBR oder löschen Sie die Festplatte."
 
-#: lib/partition_planner.py:109
+#: lib/partition_planner.py:91
+msgid "Unsupported partition table for a preserve installation."
+msgstr "Nicht unterstützte Partitionstabelle für eine Preserve-Installation."
+
+#: lib/partition_planner.py:111
 #, python-brace-format
 msgid "Not enough space for MiniOS root partition (need at least {need} MiB, have {have} MiB)"
 msgstr "Nicht genügend Platz für MiniOS-Root-Partition (mindestens {need} MiB benötigt, {have} MiB vorhanden)"
 
-#: lib/partition_planner.py:151
+#: lib/partition_planner.py:152
+msgid "BIOS installation requires 512-byte logical sectors. Choose UEFI/GPT."
+msgstr "Für die BIOS-Installation sind logische Sektoren mit 512 Byte erforderlich. Wählen Sie UEFI/GPT."
+
+#: lib/partition_planner.py:155
 msgid "Automatic live installation requires MBR; disks 2 TiB or larger are not supported in this mode. Choose UEFI/GPT explicitly or use a smaller disk."
 msgstr "Die automatische Live-Installation erfordert MBR; Festplatten ab 2 TiB werden in diesem Modus nicht unterstützt. Wählen Sie explizit UEFI/GPT oder verwenden Sie eine kleinere Festplatte."
 
-#: lib/partition_planner.py:159
+#: lib/partition_planner.py:163
 msgid "BIOS firmware cannot reliably boot a GPT layout. Erase-all requires MBR on BIOS; disks 2 TiB or larger are not supported in this mode. Use a smaller disk or boot the installer under UEFI."
 msgstr "BIOS-Firmware kann ein GPT-Layout nicht zuverlässig starten. Löschen erfordert MBR auf BIOS; Festplatten ab 2 TiB werden in diesem Modus nicht unterstützt. Verwenden Sie eine kleinere Festplatte oder starten Sie das Installationsprogramm unter UEFI."
 
-#: lib/partition_planner.py:256
+#: lib/partition_planner.py:258
+msgid "Multiple EFI system partitions: automatic selection is ambiguous."
+msgstr "Mehrere EFI-Systempartitionen: Automatische Auswahl ist nicht eindeutig."
+
+#: lib/partition_planner.py:260
+msgid "The existing EFI system partition is too small or cannot be safely reused."
+msgstr "Die vorhandene EFI-Systempartition ist zu klein oder kann nicht sicher wiederverwendet werden."
+
+#: lib/partition_planner.py:290
 #, python-brace-format
 msgid "No suitable free space available (need at least {need} MiB)"
 msgstr "Kein geeigneter freier Speicherplatz verfügbar (mindestens {need} MiB erforderlich)"
 
-#: lib/partition_planner.py:262
+#: lib/partition_planner.py:296
 msgid "Not enough MBR primary partition slots for this free-space install. Use erase-all, remove a partition, or use a GPT/UEFI layout."
 msgstr "Nicht genügend primäre MBR-Partitionsplätze für diese Installation im freien Speicherbereich. Verwenden Sie 'erase-all', entfernen Sie eine Partition oder nutzen Sie ein GPT/UEFI-Layout."
 
-#: lib/partition_planner.py:302
+#: lib/partition_planner.py:339
 msgid "The resized free space cannot be represented safely in MiB-aligned partitions."
 msgstr "Der verkleinerte freie Speicherplatz kann nicht sicher in MiB-ausgerichteten Partitionen dargestellt werden."
 
-#: lib/partition_planner.py:314
+#: lib/partition_planner.py:351
 msgid "This placement mode is not implemented yet"
 msgstr "Dieser Platzierungsmodus ist noch nicht implementiert"
 
-#: lib/partition_planner.py:315
+#: lib/partition_planner.py:352
 #, python-brace-format
 msgid "Unsupported placement: {placement}"
 msgstr "Nicht unterstützte Platzierung: {placement}"
@@ -3051,40 +3528,40 @@ msgstr "Das Sitzungs-Erstellungs-Backend kann nicht überprüft werden."
 msgid "Update minios-session: target session creation is unsupported."
 msgstr "Aktualisieren Sie minios-session: Ziel-Sitzungserstellung wird nicht unterstützt."
 
-#: lib/session_storage.py:143
+#: lib/session_storage.py:146
 msgid "The session target is not a mounted installation partition."
 msgstr "Das Sitzungsziel ist keine eingehängte Installationspartition."
 
-#: lib/session_storage.py:148
+#: lib/session_storage.py:151
 msgid "The target sessions directory must not contain symbolic links."
 msgstr "Das Zielverzeichnis für Sitzungen darf keine symbolischen Links enthalten."
 
-#: lib/session_storage.py:150
+#: lib/session_storage.py:153
 msgid "The target sessions directory is missing."
 msgstr "Das Zielverzeichnis für Sitzungen fehlt."
 
-#: lib/session_storage.py:152
+#: lib/session_storage.py:155
 msgid "Session storage must be on the installation partition."
 msgstr "Sitzungsspeicher muss sich auf der Installationspartition befinden."
 
-#: lib/session_storage.py:165
+#: lib/session_storage.py:168
 msgid "Creating session storage on the target disk..."
 msgstr "Sitzungsspeicher auf dem Zieldatenträger wird erstellt..."
 
-#: lib/session_storage.py:172
+#: lib/session_storage.py:175
 msgid "Cannot start the session creation backend."
 msgstr "Das Sitzungs-Erstellungs-Backend kann nicht gestartet werden."
 
-#: lib/session_storage.py:180
+#: lib/session_storage.py:183
 msgid "Invalid response from the session creation backend."
 msgstr "Ungültige Antwort vom Sitzungs-Erstellungs-Backend."
 
-#: lib/session_storage.py:185
+#: lib/session_storage.py:188
 #, python-brace-format
 msgid "Failed to create target session: {error}"
 msgstr "Ziel-Sitzung konnte nicht erstellt werden: {error}"
 
-#: lib/session_storage.py:186
+#: lib/session_storage.py:189
 msgid "Target session created and selected for boot."
 msgstr "Ziel-Sitzung erstellt und für den Start ausgewählt."
 
@@ -3099,52 +3576,3 @@ msgstr "installieren;"
 #: share/polkit/org.minios.installer.policy:17
 msgid "Authentication is required to run MiniOS Installer"
 msgstr "Authentifizierung ist erforderlich, um das MiniOS-Installationsprogramm auszuführen"
-
-#~ msgid "UEFI/GPT install: EFI files copied; no BIOS bootloader written."
-#~ msgstr "UEFI/GPT-Installation: EFI-Dateien kopiert; kein BIOS-Bootloader geschrieben."
-
-#~ msgid "Choose between a modular live system and a regular Linux installation, then select a security profile."
-#~ msgstr "Wählen Sie zwischen einem modularen Live-System und einer regulären Linux-Installation und legen Sie anschließend ein Sicherheitsprofil fest."
-
-#~ msgid "This image supports live installation only; you can still choose the security profile."
-#~ msgstr "Dieses Abbild unterstützt nur die Live-Installation; Sie können dennoch das Sicherheitsprofil auswählen."
-
-#~ msgid "Choose how MiniOS should work after installation: as a modular live system or as a regular Linux system."
-#~ msgstr "Wählen Sie, wie MiniOS nach der Installation funktionieren soll: als modulares Live-System oder als reguläres Linux-System."
-
-#~ msgid "This live image supports only live system installation with the current installer."
-#~ msgstr "Dieses Live-Image unterstützt mit dem aktuellen Installer nur die Installation als Live-System."
-
-#~ msgid "Live system installation"
-#~ msgstr "Live-System-Installation"
-
-#~ msgid "Modular live system: keeps MiniOS modules and can save changes between reboots. Designed for portable installations, especially on USB drives."
-#~ msgstr "Modulares Live-System: behält MiniOS-Module und kann Änderungen zwischen Neustarts speichern. Entwickelt für portable Installationen, insbesondere auf USB-Laufwerken."
-
-#~ msgid "Full installation"
-#~ msgstr "Vollständige Installation"
-
-#~ msgid "Regular Linux system: MiniOS is unpacked to disk and changes are saved directly. Live modules and separate session storage are not used."
-#~ msgstr "Reguläres Linux-System: MiniOS wird auf die Festplatte entpackt und Änderungen werden direkt gespeichert. Live-Module und separater Sitzungspeicher werden nicht verwendet."
-
-#~ msgid "Full installation is unavailable because this live image does not provide the native-install metadata required by the current installer."
-#~ msgstr "Eine vollständige Installation ist nicht verfügbar, da dieses Live-Image die für den aktuellen Installer erforderlichen native-install-Metadaten nicht bereitstellt."
-
-#~ msgid "Language of the boot menu on the installed system. For a full install this is also used if the installer cannot set up the standard GRUB bootloader."
-#~ msgstr "Sprache des Boot-Menüs auf dem installierten System. Bei einer vollständigen Installation wird diese ebenfalls verwendet, falls das Installationsprogramm den Standard-GRUB-Bootloader nicht einrichten kann."
-
-#~ msgid "Choose modules to install. Selecting one also includes all lower layers."
-#~ msgstr "Wählen Sie die zu installierenden Module aus. Die Auswahl eines Moduls schließt automatisch alle darunterliegenden Ebenen ein."
-
-#, python-brace-format
-#~ msgid "{selected} of {total} layers selected. Estimated native system data: {size}. Required root space with reserve: {required}."
-#~ msgstr "{selected} von {total} Ebenen ausgewählt. Geschätzte native Systemdaten: {size}. Benötigter Root-Speicher mit Reserve: {required}."
-
-#~ msgid "MiB (native install only)"
-#~ msgstr "MiB (nur bei nativer Installation)"
-
-#~ msgid "Live system"
-#~ msgstr "Live-System"
-
-#~ msgid "Full (native) installation"
-#~ msgstr "Vollständige (native) Installation"

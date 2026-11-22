@@ -1,0 +1,45 @@
+machine minios {
+    cpus: 2
+    ram: 3Gb
+    loader: "/usr/share/ovmf/OVMF.fd"
+    iso: { source: "${ISO}" }
+    disk main: {
+        size: 10Gb
+        bus: "ide"
+    }
+    disk sources: {
+        size: 2Gb
+        bus: "ide"
+    }
+    video main: { adapter_type: "qxl" }
+}
+
+test write_alternate {
+    minios {
+        start
+        wait "Standard" timeout 3m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "sudo -n bash /run/initramfs/memory/data/qa/install-alternate.sh && printf 'QA_%s_OK' WRITE"
+        press Enter
+        wait "QA_WRITE_OK" timeout 6m
+        stop
+        unplug dvd
+    }
+}
+
+test boot_alternate: write_alternate {
+    minios {
+        start
+        wait "Flux" timeout 3m
+        mouse click 25 742
+        wait "Run:" timeout 30s
+        type "Terminal"
+        wait "Terminal" timeout 10s
+        press Enter
+        wait "live@minios" timeout 30s
+        type "test \"$(uname -r)\" = 6.12.117+deb13-amd64 && test -f /run/initramfs/memory/data/minios/04-flux-desktop-amd64.sb && printf 'QA_%s_OK' FLUX"
+        press Enter
+        wait "QA_FLUX_OK" timeout 30s
+    }
+}

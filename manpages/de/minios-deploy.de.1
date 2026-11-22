@@ -28,6 +28,26 @@ Befehl das Schreiben auf die Festplatte. Mit \fB\-\-dry\-run\fP können Sie die
 Befehle vorab anzeigen, ohne Änderungen vorzunehmen.
 .SH INSTALLATIONSOPTIONEN
 .TP
+\fB\-\-placement directory \-\-data\-partuuid UUID\fP
+Installiert Live in /minios auf der ausgewählten vorhandenen
+Datenpartition. Das Geräteargument identifiziert weiterhin dessen
+übergeordnetes Laufwerk. Die Partitionstabelle, das Dateisystem, das Label
+und alle Dateien außerhalb der MiniOS\-Installation bleiben erhalten. Ein
+Bootmenü\-Eintrag oder EFI\-Dateien werden separat wie im Plan gezeigt
+hinzugefügt.
+.TP
+\fB\-\-replace\-directory\fP
+Bei Verzeichnisplatzierung explizite Erlaubnis zur vollständigen Löschung
+und Ersetzung des bestehenden /minios\-Baums, einschließlich gespeicherter
+Sitzungen und benutzerdefinierter Module. Ohne diese Option ist ein
+vorhandener Baum ein Fehler. Dies ist kein Update.
+.TP
+\fB\-\-source ISO\fP
+Live\-Modus, für Planung und Installation. Verwenden Sie ein MiniOS\-ISO auf
+einem separat identifizierbaren lokalen Datenträger. Das
+Installationsprogramm mountet es schreibgeschützt; die Module, Bootdateien
+und initramfs\-Funktionen des ISOs bestimmen die Installation.
+.TP
 \fB\-\-mode live|native\fP
 Installationsmodus. Standard: live. Bei Live\-Images ohne die erforderlichen
 Native\-Installationsverträge wird nur live akzeptiert; der native Modus ist

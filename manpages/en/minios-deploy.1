@@ -24,6 +24,22 @@ the command refuses to write to disk. Use
 to preview commands without making changes.
 .SH INSTALL OPTIONS
 .TP
+.B --placement directory --data-partuuid UUID
+Install Live in /minios on the selected existing data partition. The device
+argument still identifies its parent disk. Preserve its partition table,
+filesystem, label and all files outside the MiniOS installation. A boot menu
+entry or EFI files are added separately as shown in the plan.
+.TP
+.B --replace-directory
+With directory placement, explicitly permit complete deletion and replacement
+of the existing /minios tree, including saved sessions and custom modules.
+Without this option an existing tree is an error. This is not an update.
+.TP
+.B --source ISO
+Live mode, for plan and install. Use a MiniOS ISO on a separately identifiable
+local disk. The installer mounts it read-only; the ISO's modules, boot files
+and initramfs capabilities determine the installation.
+.TP
 .B --mode live|native
 Installation mode. Default: live. On live images without the required native
 installation contracts, only live is accepted; native mode is hidden and rejected.

@@ -3,10 +3,12 @@
 
 import argparse
 import getpass
+import gettext
 import json
 import os
 import re
 import sys
+import subprocess
 
 from disk_utils import ensure_safe_target_device, get_device_identity
 from disk_utils import find_available_disks, native_install_supported
@@ -20,6 +22,7 @@ from live_deploy import (
 )
 from module_selection import (
     discover_module_names,
+    list_live_module_names,
     normalize_selected_modules,
     parse_module_list,
     required_root_mib,
@@ -30,6 +33,7 @@ from partition_planner import build_plan
 from partition_scanner import scan_disk
 from minios_security.security_profiles import SECURITY_PROFILE_IDS, default_security_profile
 
+_ = gettext.gettext
 
 # CLI flags that map 1:1 onto UserConfig attributes (except password hashing).
 # Keep in sync with minios-configurator TAB_DEFINITIONS / live-config keys.
@@ -118,18 +122,27 @@ def _plan_dict(plan):
         "wipe_disk": plan.wipe_disk,
         "reuse_esp": plan.reuse_esp,
         "esp_path": plan.esp_path,
+        "esp_partuuid": plan.esp_partuuid,
+        "directory_partuuid": plan.directory_partuuid,
+        "replace_existing_directory": bool(plan.previous_directory and plan.replace_directory),
+        "boot_action": plan.boot_action,
+        "source_iso": plan.source_iso or None,
+        "modules": list(plan.modules),
+        "sector_size": plan.sector_size,
+        "firmware_order": list(plan.firmware_order),
+        "resize": vars(plan.resize) if plan.resize else None,
         "partitions": [p.__dict__ for p in plan.partitions],
         "summary": plan.summary_lines(),
     }
 
 
-def _module_space_requirement(install_mode: str, selected_value: str = "", persistence_size_mib: int = 0) -> tuple:
-    available = discover_module_names()
+def _module_space_requirement(install_mode: str, selected_value: str = "", persistence_size_mib: int = 0, source=None) -> tuple:
+    available = list_live_module_names(source) if source else discover_module_names()
     requested = parse_module_list(selected_value)
-    selected = normalize_selected_modules(available, requested)
+    selected = normalize_selected_modules(available, requested, minios_source=source)
     if not selected:
         return selected, 0
-    total = payload_size_bytes(selected, install_mode=install_mode)
+    total = payload_size_bytes(selected, install_mode=install_mode, minios_source=source)
     if total is None:
         raise RuntimeError("Cannot calculate selected module sizes.")
     persistence_size_mib = max(0, int(persistence_size_mib or 0)) if install_mode == "live" else 0
@@ -149,6 +162,13 @@ def _nonnegative_int(value: str) -> int:
 def _validate_cli_inputs(args) -> None:
     """Reject unsafe, malformed, or mode-inapplicable CLI values."""
     install_mode = getattr(args, "mode", "live") or "live"
+    if getattr(args, "placement", "") == "directory":
+        if install_mode != "live" or not getattr(args, "data_partuuid", None):
+            raise ValueError(_("{placement} requires {mode} and {partition}").format(
+                placement="--placement directory", mode="--mode live", partition="--data-partuuid"))
+    elif getattr(args, "replace_directory", False) or getattr(args, "data_partuuid", None):
+        raise ValueError(_("{partition} and {replace} require {placement}").format(
+            partition="--data-partuuid", replace="--replace-directory", placement="--placement directory"))
     if install_mode == "native" and not native_install_supported():
         raise ValueError("This live image supports only live installation; use --mode live")
     if install_mode == "native":
@@ -247,7 +267,8 @@ def cmd_plan(args):
     layout = scan_disk(ensure_safe_target_device(args.device))
     install_mode = getattr(args, "mode", "live") or "live"
     _selected, root_mib = _module_space_requirement(
-        install_mode, getattr(args, "modules", ""), _persistence_space_requirement(args)
+        install_mode, getattr(args, "modules", ""), _persistence_space_requirement(args),
+        args.live_iso.source if getattr(args, "live_iso", None) else None,
     )
     plan = build_plan(
         layout,
@@ -258,7 +279,11 @@ def cmd_plan(args):
         boot_layout=getattr(args, "boot_layout", "auto"),
         alongside_size_mib=getattr(args, "alongside_size", 0),
         required_root_mib=root_mib,
+        **(dict(directory_partuuid=args.data_partuuid, replace_directory=args.replace_directory)
+           if args.placement == "directory" else {})
     )
+    plan.prepare_boot(install_mode)
+    plan.bind_source(getattr(args, "live_iso", None), _selected)
     if args.json:
         print(json.dumps(_plan_dict(plan), indent=2))
         return 0
@@ -307,8 +332,10 @@ def cmd_install(args):
     persistence_mode = getattr(args, "persistence_mode", None) or "none"
     persistence_size = _effective_persistence_size(args)
     selected_modules, root_mib = _module_space_requirement(
-        args.mode, getattr(args, "modules", ""), _persistence_space_requirement(args))
+        args.mode, getattr(args, "modules", ""), _persistence_space_requirement(args),
+        args.live_iso.source if getattr(args, "live_iso", None) else None)
     state = InstallState(
+        live_iso=getattr(args, "live_iso", None),
         install_mode=args.mode,
         persistence_mode=persistence_mode,
         persistence_encryption=getattr(args, "persistence_encryption", None) or "none",
@@ -316,6 +343,8 @@ def cmd_install(args):
         persistence_size_mib=persistence_size,
         persistence_password=_read_persistence_password(args),
         placement=args.placement,
+        directory_partuuid=getattr(args, "data_partuuid", "") or "",
+        replace_directory=bool(getattr(args, "replace_directory", False)),
         target_device=target_device,
         target_device_identity=get_device_identity(target_device),
         filesystem=args.filesystem,
@@ -442,7 +471,9 @@ def build_parser(luks_available=None, dynblk_available=None, session_available=N
     p = sub.add_parser("plan", help="print the partition plan")
     p.add_argument("device")
     p.add_argument("--filesystem", default="ext4")
-    p.add_argument("--placement", default="erase_all", choices=["erase_all", "free_space", "alongside_os"])
+    p.add_argument("--placement", default="erase_all", choices=["erase_all", "free_space", "alongside_os", "directory"])
+    p.add_argument("--data-partuuid", help=_("existing partition for /minios"))
+    p.add_argument("--replace-directory", action="store_true", help=_("completely delete and replace an existing /minios"))
     p.add_argument("--alongside-size", type=_nonnegative_int, default=0, help="space to create for MiniOS when resizing, in MiB (default: calculated requirement)")
     p.add_argument("--mode", default="live", choices=install_modes)
     p.add_argument("--swap-size", type=_nonnegative_int, default=None, help="native only: swap size in MiB")
@@ -456,6 +487,7 @@ def build_parser(luks_available=None, dynblk_available=None, session_available=N
     p.add_argument("--boot-layout", default="auto", choices=["auto", "bios_mbr", "uefi_mbr", "uefi_gpt"])
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_plan)
+    p.add_argument("--source", metavar="ISO", help=_("use a separate MiniOS ISO for live installation"))
 
     p = sub.add_parser("install", help="perform an install")
     p.add_argument("device")
@@ -464,7 +496,9 @@ def build_parser(luks_available=None, dynblk_available=None, session_available=N
     p.add_argument("--security-profile", choices=SECURITY_PROFILE_IDS,
                    help="security profile preset (default: convenient for live, balanced for native)")
     p.add_argument("--filesystem", default="ext4")
-    p.add_argument("--placement", default="erase_all", choices=["erase_all", "free_space", "alongside_os"])
+    p.add_argument("--placement", default="erase_all", choices=["erase_all", "free_space", "alongside_os", "directory"])
+    p.add_argument("--data-partuuid", help=_("existing partition for /minios"))
+    p.add_argument("--replace-directory", action="store_true", help=_("completely delete and replace an existing /minios"))
     p.add_argument("--alongside-size", type=_nonnegative_int, default=0, help="space to create for MiniOS when resizing, in MiB (default: calculated requirement)")
     p.add_argument("--swap-size", type=_nonnegative_int, default=None, help="native only: swap size in MiB")
     p.add_argument("--boot-layout", default="auto", choices=["auto", "bios_mbr", "uefi_mbr", "uefi_gpt"],
@@ -490,10 +524,13 @@ def build_parser(luks_available=None, dynblk_available=None, session_available=N
                    help="confirm destructive install (required unless --dry-run)")
     _add_user_config_arguments(p)
     p.set_defaults(func=cmd_install)
+    p.add_argument("--source", metavar="ISO", help=_("use a separate MiniOS ISO for live installation"))
     return parser
 
 
 def main(argv=None):
+    gettext.bindtextdomain("minios-installer", "/usr/share/locale")
+    gettext.textdomain("minios-installer")
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     compression_codecs = (
         runtime_dynblk_compression_codecs()
@@ -506,8 +543,18 @@ def main(argv=None):
         parser.print_help(sys.stderr)
         return 2
     try:
+        if getattr(args, "source", None):
+            from live_iso import LiveISO
+            if args.mode != "live":
+                raise ValueError(_("{option} is available only for live installation").format(option="--source"))
+            args.live_iso = LiveISO(args.source)
+            try:
+                args.live_iso.check_target(ensure_safe_target_device(args.device))
+                return args.func(args)
+            finally:
+                args.live_iso.close()
         return args.func(args)
-    except (RuntimeError, ValueError) as exc:
+    except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as exc:
         print(f"minios-deploy: {exc}", file=sys.stderr)
         return 1
 

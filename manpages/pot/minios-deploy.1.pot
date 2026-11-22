@@ -6,8 +6,8 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: minios-installer 3.7.5\n"
-"POT-Creation-Date: 2026-09-22 21:45+0300\n"
+"Project-Id-Version: minios-installer 3.8.0\n"
+"POT-Creation-Date: 2026-11-22 04:05+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -53,30 +53,30 @@ msgid "DESCRIPTION"
 msgstr ""
 
 #. type: SH
-#: en/minios-installer.1:30 en/minios-deploy.1:216
+#: en/minios-installer.1:30 en/minios-deploy.1:232
 #, no-wrap
 msgid "PLACEMENT MODES"
 msgstr ""
 
 #. type: SH
-#: en/minios-installer.1:120 en/minios-deploy.1:251
+#: en/minios-installer.1:120 en/minios-deploy.1:267
 #, no-wrap
 msgid "AUTHOR"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-installer.1:122 en/minios-deploy.1:252
+#: en/minios-installer.1:122 en/minios-deploy.1:268
 msgid "crims0n (crims0n@minios.dev)"
 msgstr ""
 
 #. type: SH
-#: en/minios-installer.1:125 en/minios-deploy.1:226
+#: en/minios-installer.1:125 en/minios-deploy.1:242
 #, no-wrap
 msgid "DYNBLK CAPACITY"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-installer.1:128 en/minios-deploy.1:230
+#: en/minios-installer.1:128 en/minios-deploy.1:246
 msgid ""
 "The DynBlk limit is obtained from dynblk limits, not a fixed 512-GiB "
 "ceiling.  Large thin containers also require space for the metadata of all "
@@ -157,11 +157,55 @@ msgstr ""
 #. type: TP
 #: en/minios-deploy.1:26
 #, no-wrap
+msgid "B<--placement directory --data-partuuid UUID>"
+msgstr ""
+
+#. type: Plain text
+#: en/minios-deploy.1:32
+msgid ""
+"Install Live in /minios on the selected existing data partition. The device "
+"argument still identifies its parent disk. Preserve its partition table, "
+"filesystem, label and all files outside the MiniOS installation. A boot menu "
+"entry or EFI files are added separately as shown in the plan."
+msgstr ""
+
+#. type: TP
+#: en/minios-deploy.1:32
+#, no-wrap
+msgid "B<--replace-directory>"
+msgstr ""
+
+#. type: Plain text
+#: en/minios-deploy.1:37
+msgid ""
+"With directory placement, explicitly permit complete deletion and "
+"replacement of the existing /minios tree, including saved sessions and "
+"custom modules.  Without this option an existing tree is an error. This is "
+"not an update."
+msgstr ""
+
+#. type: TP
+#: en/minios-deploy.1:37
+#, no-wrap
+msgid "B<--source ISO>"
+msgstr ""
+
+#. type: Plain text
+#: en/minios-deploy.1:42
+msgid ""
+"Live mode, for plan and install. Use a MiniOS ISO on a separately "
+"identifiable local disk. The installer mounts it read-only; the ISO's "
+"modules, boot files and initramfs capabilities determine the installation."
+msgstr ""
+
+#. type: TP
+#: en/minios-deploy.1:42
+#, no-wrap
 msgid "B<--mode live|native>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:30
+#: en/minios-deploy.1:46
 msgid ""
 "Installation mode. Default: live. On live images without the required native "
 "installation contracts, only live is accepted; native mode is hidden and "
@@ -169,96 +213,96 @@ msgid ""
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:30
+#: en/minios-deploy.1:46
 #, no-wrap
 msgid "B<--filesystem FS>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:33
+#: en/minios-deploy.1:49
 msgid ""
 "Root filesystem. Default: ext4. Native mode accepts ext2, ext4, and btrfs."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:33
+#: en/minios-deploy.1:49
 #, no-wrap
 msgid "B<--placement MODE>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:36
+#: en/minios-deploy.1:52
 msgid ""
 "Use erase_all, free_space, or alongside_os. Manual partitioning is GUI-only."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:36
+#: en/minios-deploy.1:52
 #, no-wrap
 msgid "B<--alongside-size MIB>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:39
+#: en/minios-deploy.1:55
 msgid "MiniOS capacity to release from the alongside shrink candidate."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:39
+#: en/minios-deploy.1:55
 #, no-wrap
 msgid "B<--swap-size MIB>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:42
+#: en/minios-deploy.1:58
 msgid "Native installation only. Swap size. Default: 0."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:42
+#: en/minios-deploy.1:58
 #, no-wrap
 msgid "B<--boot-layout LAYOUT>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:45
+#: en/minios-deploy.1:61
 msgid "Use auto, bios_mbr, uefi_mbr, or uefi_gpt."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:45
+#: en/minios-deploy.1:61
 #, no-wrap
 msgid "B<--modules LIST>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:48
+#: en/minios-deploy.1:64
 msgid ""
 "Comma-separated module names. Required lower layers are included "
 "automatically."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:48
+#: en/minios-deploy.1:64
 #, no-wrap
 msgid "B<--security-profile PROFILE>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:52
+#: en/minios-deploy.1:68
 msgid ""
 "Use convenient, balanced, or strict. Defaults to convenient for live and "
 "balanced for native installations."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:52
+#: en/minios-deploy.1:68
 #, no-wrap
 msgid "B<--persistence-mode none|native|dynfilefs|dynblk|vmdk|raw>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:58
+#: en/minios-deploy.1:74
 msgid ""
 "Requires minios-session version 2.2.0 or newer for modes other than none.  "
 "Without its executable, persistence options are hidden from help and "
@@ -267,7 +311,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:66
+#: en/minios-deploy.1:82
 msgid ""
 "Live installation only. The native persistence choice writes changes "
 "directly to a POSIX-compatible MiniOS partition; it is unrelated to B<--mode "
@@ -281,13 +325,13 @@ msgid ""
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:66
+#: en/minios-deploy.1:82
 #, no-wrap
 msgid "B<--persistence-encryption none|luks>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:73
+#: en/minios-deploy.1:89
 msgid ""
 "Live installation only. Optionally layer LUKS2 over Raw, DynFileFS, DynBlk, "
 "or VMDK.  LUKS is listed only when the running initrd marker contains luks-"
@@ -298,13 +342,13 @@ msgid ""
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:73
+#: en/minios-deploy.1:89
 #, no-wrap
 msgid "B<--persistence-password-stdin>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:78
+#: en/minios-deploy.1:94
 msgid ""
 "Read the LUKS passphrase and confirmation from two standard-input lines "
 "instead of an interactive prompt. Requires --persistence-encryption luks. "
@@ -313,13 +357,13 @@ msgid ""
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:78
+#: en/minios-deploy.1:94
 #, no-wrap
 msgid "B<--persistence-compression none|lz4|lz4hc|lzo|lzo-rle|zstd|deflate|842>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:87
+#: en/minios-deploy.1:103
 msgid ""
 "Live installation only. Select the codec used when a new DynBlk persistence "
 "container is created. The selected codec must have a crypto_comp provider in "
@@ -331,13 +375,13 @@ msgid ""
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:87
+#: en/minios-deploy.1:103
 #, no-wrap
 msgid "B<--persistence-size MIB>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:92
+#: en/minios-deploy.1:108
 msgid ""
 "Live installation only. Container persistence size. Raw and DynFileFS "
 "default to 4000 MiB; DynBlk defaults to 16 GiB. Raw is limited to 4000 MiB "
@@ -345,13 +389,13 @@ msgid ""
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:92
+#: en/minios-deploy.1:108
 #, no-wrap
 msgid "B<--download-packages>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:99
+#: en/minios-deploy.1:115
 msgid ""
 "Native installation only. Allow required package downloads. The CLI default "
 "is disabled.  The minios-native-dracut dependency supplies a conventional "
@@ -362,50 +406,50 @@ msgid ""
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:99
+#: en/minios-deploy.1:115
 #, no-wrap
 msgid "B<--boot-menu LANG>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:104
+#: en/minios-deploy.1:120
 msgid ""
 "Live installation only. Boot menu language code (e.g. ru_RU) or B<multilang> "
 "(default)."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:104
+#: en/minios-deploy.1:120
 #, no-wrap
 msgid "B<--dry-run>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:108
+#: en/minios-deploy.1:124
 msgid ""
 "Validate and print planned commands without writing to disk. A dry run "
 "cannot guarantee that the eventual runtime environment will remain unchanged."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:108
+#: en/minios-deploy.1:124
 #, no-wrap
 msgid "B<--yes>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:111
+#: en/minios-deploy.1:127
 msgid "Confirm that the target disk may be erased."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:111
+#: en/minios-deploy.1:127
 #, no-wrap
 msgid "B<--config-file PATH>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:118
+#: en/minios-deploy.1:134
 msgid ""
 "Live installation only. Base I<config.conf> to copy and merge with CLI "
 "overrides. When omitted and overrides are set, the live system I</etc/live/"
@@ -413,13 +457,13 @@ msgid ""
 msgstr ""
 
 #. type: SH
-#: en/minios-deploy.1:118
+#: en/minios-deploy.1:134
 #, no-wrap
 msgid "SYSTEM CONFIGURATION"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:131
+#: en/minios-deploy.1:147
 msgid ""
 "The following options customize the installed system. In live mode they "
 "write the same keys as B<minios-configurator> into I<minios/config.conf>; in "
@@ -430,337 +474,337 @@ msgid ""
 msgstr ""
 
 #. type: SS
-#: en/minios-deploy.1:131
+#: en/minios-deploy.1:147
 #, no-wrap
 msgid "User"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:132
+#: en/minios-deploy.1:148
 #, no-wrap
 msgid "B<--username NAME>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:135
+#: en/minios-deploy.1:151
 msgid "B<LIVE_USERNAME>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:135
+#: en/minios-deploy.1:151
 #, no-wrap
 msgid "B<--full-name NAME>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:138
+#: en/minios-deploy.1:154
 msgid "B<LIVE_USER_FULLNAME>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:138
+#: en/minios-deploy.1:154
 #, no-wrap
 msgid "B<--user-groups LIST>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:141
+#: en/minios-deploy.1:157
 msgid "B<LIVE_USER_DEFAULT_GROUPS>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:141
+#: en/minios-deploy.1:157
 #, no-wrap
 msgid "B<--password PASS>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:145
+#: en/minios-deploy.1:161
 msgid "Plain password; stored as B<LIVE_USER_PASSWORD_CRYPTED>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:145
+#: en/minios-deploy.1:161
 #, no-wrap
 msgid "B<--root-password PASS>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:149
+#: en/minios-deploy.1:165
 msgid "Plain password; stored as B<LIVE_ROOT_PASSWORD_CRYPTED>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:152
+#: en/minios-deploy.1:168
 msgid ""
 "The password options expose plaintext to shell history and the process list "
 "while the command is running. Avoid them in shared environments."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:152
+#: en/minios-deploy.1:168
 #, no-wrap
 msgid "B<--link-user-dirs BOOL>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:156
+#: en/minios-deploy.1:172
 msgid "Live installation only.  B<LIVE_LINK_USER_DIRS>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:156
+#: en/minios-deploy.1:172
 #, no-wrap
 msgid "B<--bind-user-dirs BOOL>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:160
+#: en/minios-deploy.1:176
 msgid "Live installation only.  B<LIVE_BIND_USER_DIRS>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:160
+#: en/minios-deploy.1:176
 #, no-wrap
 msgid "B<--user-dirs-path PATH>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:164
+#: en/minios-deploy.1:180
 msgid "Live installation only.  B<LIVE_USER_DIRS_PATH>"
 msgstr ""
 
 #. type: SS
-#: en/minios-deploy.1:164
+#: en/minios-deploy.1:180
 #, no-wrap
 msgid "System"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:165
+#: en/minios-deploy.1:181
 #, no-wrap
 msgid "B<--noroot BOOL>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:169
+#: en/minios-deploy.1:185
 msgid "Live installation only.  B<LIVE_CONFIG_NOROOT>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:169
+#: en/minios-deploy.1:185
 #, no-wrap
 msgid "B<--hostname NAME>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:172
+#: en/minios-deploy.1:188
 msgid "B<LIVE_HOSTNAME>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:172
+#: en/minios-deploy.1:188
 #, no-wrap
 msgid "B<--locale / --locales LIST>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:175
+#: en/minios-deploy.1:191
 msgid "B<LIVE_LOCALES>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:175
+#: en/minios-deploy.1:191
 #, no-wrap
 msgid "B<--timezone ZONE>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:178
+#: en/minios-deploy.1:194
 msgid "B<LIVE_TIMEZONE>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:178
+#: en/minios-deploy.1:194
 #, no-wrap
 msgid "B<--default-target TARGET>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:182
+#: en/minios-deploy.1:198
 msgid "B<DEFAULT_TARGET> (graphical, multi-user, rescue, or full unit names)"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:182
+#: en/minios-deploy.1:198
 #, no-wrap
 msgid "B<--enable-services LIST>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:185
+#: en/minios-deploy.1:201
 msgid "B<ENABLE_SERVICES>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:185
+#: en/minios-deploy.1:201
 #, no-wrap
 msgid "B<--disable-services LIST>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:188
+#: en/minios-deploy.1:204
 msgid "B<DISABLE_SERVICES>"
 msgstr ""
 
 #. type: SS
-#: en/minios-deploy.1:188
+#: en/minios-deploy.1:204
 #, no-wrap
 msgid "Keyboard"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:189
+#: en/minios-deploy.1:205
 #, no-wrap
 msgid "B<--keyboard-model MODEL>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:192
+#: en/minios-deploy.1:208
 msgid "B<LIVE_KEYBOARD_MODEL>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:192
+#: en/minios-deploy.1:208
 #, no-wrap
 msgid "B<--keyboard / --keyboard-layouts LIST>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:195
+#: en/minios-deploy.1:211
 msgid "B<LIVE_KEYBOARD_LAYOUTS>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:195
+#: en/minios-deploy.1:211
 #, no-wrap
 msgid "B<--keyboard-options OPTS>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:198
+#: en/minios-deploy.1:214
 msgid "B<LIVE_KEYBOARD_OPTIONS>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:198
+#: en/minios-deploy.1:214
 #, no-wrap
 msgid "B<--keyboard-variants LIST>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:201
+#: en/minios-deploy.1:217
 msgid "B<LIVE_KEYBOARD_VARIANTS>"
 msgstr ""
 
 #. type: SS
-#: en/minios-deploy.1:201
+#: en/minios-deploy.1:217
 #, no-wrap
 msgid "Advanced"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:204
+#: en/minios-deploy.1:220
 msgid "The following advanced options are available only with B<--mode live .>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:204
+#: en/minios-deploy.1:220
 #, no-wrap
 msgid "B<--module-mode simple|merged>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:207
+#: en/minios-deploy.1:223
 msgid "B<LIVE_MODULE_MODE>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:207
+#: en/minios-deploy.1:223
 #, no-wrap
 msgid "B<--live-config-cmdline STRING>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:210
+#: en/minios-deploy.1:226
 msgid "B<LIVE_CONFIG_CMDLINE>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:210
+#: en/minios-deploy.1:226
 #, no-wrap
 msgid "B<--config-debug BOOL>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:213
+#: en/minios-deploy.1:229
 msgid "B<LIVE_CONFIG_DEBUG>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:213
+#: en/minios-deploy.1:229
 #, no-wrap
 msgid "B<--export-logs BOOL>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:216
+#: en/minios-deploy.1:232
 msgid "B<EXPORT_LOGS>"
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:217
+#: en/minios-deploy.1:233
 #, no-wrap
 msgid "B<erase_all>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:220
+#: en/minios-deploy.1:236
 msgid "Create a new partition table and erase the selected disk."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:220
+#: en/minios-deploy.1:236
 #, no-wrap
 msgid "B<free_space>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:223
+#: en/minios-deploy.1:239
 msgid ""
 "Create partitions in suitable unallocated space without shrinking "
 "filesystems."
 msgstr ""
 
 #. type: TP
-#: en/minios-deploy.1:223
+#: en/minios-deploy.1:239
 #, no-wrap
 msgid "B<alongside_os>"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:226
+#: en/minios-deploy.1:242
 msgid "Shrink an eligible unmounted final ext2/ext3/ext4 or NTFS partition."
 msgstr ""
 
 #. type: SH
-#: en/minios-deploy.1:230
+#: en/minios-deploy.1:246
 #, no-wrap
 msgid "VMDK PERSISTENCE"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:236
+#: en/minios-deploy.1:252
 msgid ""
 "The vmdk storage mode uses the shared minios-session backend and the DynBlk "
 "driver to create standard split sparse VMDK storage. It has no compression "
@@ -770,13 +814,13 @@ msgid ""
 msgstr ""
 
 #. type: SH
-#: en/minios-deploy.1:236
+#: en/minios-deploy.1:252
 #, no-wrap
 msgid "LIMITATIONS"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:241
+#: en/minios-deploy.1:257
 msgid ""
 "The CLI has no manual partition editor or dedicated network flags. The GTK "
 "wizard provides manual storage and interactive wired network configuration.  "
@@ -785,13 +829,13 @@ msgid ""
 msgstr ""
 
 #. type: SH
-#: en/minios-deploy.1:241
+#: en/minios-deploy.1:257
 #, no-wrap
 msgid "EXAMPLES"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:246
+#: en/minios-deploy.1:262
 #, no-wrap
 msgid ""
 "minios-deploy list-disks\n"
@@ -800,12 +844,12 @@ msgid ""
 msgstr ""
 
 #. type: SH
-#: en/minios-deploy.1:247
+#: en/minios-deploy.1:263
 #, no-wrap
 msgid "SEE ALSO"
 msgstr ""
 
 #. type: Plain text
-#: en/minios-deploy.1:251
+#: en/minios-deploy.1:267
 msgid "B<minios-installer>(1), B<minios-configurator>(1), B<live-config>(7)"
 msgstr ""

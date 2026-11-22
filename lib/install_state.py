@@ -78,6 +78,8 @@ class InstallState:
     persistence_password: str = field(default="", repr=False)
     security_profile: str = ""
     placement: str = "erase_all"
+    directory_partuuid: str = ""
+    replace_directory: bool = False
     target_device: Optional[str] = None
     # Snapshot from selection time (by-id/serial/size/model) to refuse USB rebind.
     target_device_identity: Optional[dict] = None
@@ -91,6 +93,7 @@ class InstallState:
     download_missing_packages: bool = False
     package_cache_path: Optional[str] = None
     partition_plan: Optional[object] = None
+    live_iso: Optional[object] = field(default=None, repr=False)
     # Validated plans are consumed only by the native phase-3 deployment path;
     # GUI and CLI still do not create or expose them.
     manual_partition_plan: Optional[object] = None

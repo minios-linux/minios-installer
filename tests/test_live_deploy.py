@@ -262,6 +262,7 @@ class TestLiveDeploySafety:
         generated.write_text("LIVE_USER_PASSWORD='secret'\n", encoding="utf-8")
 
         stale_plan = PartitionPlan(device="/dev/sdb", use_gpt=False, wipe_disk=True)
+        stale_plan.prepare_boot("live")
         fresh_plan = PartitionPlan(device="/dev/sdb", use_gpt=False, wipe_disk=True)
         state = InstallState(
             install_mode="live",

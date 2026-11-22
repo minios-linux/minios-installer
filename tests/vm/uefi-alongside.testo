@@ -1,0 +1,47 @@
+machine minios {
+    cpus: 2
+    ram: 3Gb
+    loader: "/usr/share/ovmf/OVMF.fd"
+    iso: { source: "${ISO}" }
+    disk main: {
+        size: 10Gb
+        bus: "ide"
+    }
+    video main: { adapter_type: "qxl" }
+}
+
+test install_alongside {
+    minios {
+        start
+        wait "Standard" timeout 3m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "sudo -n bash /run/initramfs/memory/data/qa/seed-efi.sh && printf 'QA_%s_OK' INSTALL"
+        press Enter
+        wait "QA_INSTALL_OK" timeout 5m
+        stop
+        unplug dvd
+    }
+}
+
+test boot_both: install_alongside {
+    minios {
+        start
+        wait "Standard" timeout 3m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "grep -qw dualqa.previous /proc/cmdline && test -f /run/initramfs/memory/data/previous/00-core-amd64.sb && printf 'QA_%s_OK' PREVIOUS"
+        press Enter
+        wait "QA_PREVIOUS_OK" timeout 30s
+        type "sudo dpkg -i /run/initramfs/memory/data/previous/qa/*.deb && N=$(sudo efibootmgr | sed -nE 's/^Boot([0-9A-Fa-f]{4})\\* MiniOS([[:space:]].*)?$/\\1/p'); test -n \"$N\" && sudo efibootmgr -n \"$N\" && sudo reboot"
+        press Enter
+        wait "Start MiniOS" timeout 2m
+        press Enter
+        wait "Standard" timeout 3m
+        press LeftCtrl + LeftAlt + T
+        wait "live@minios" timeout 1m
+        type "grep -q 'from=/dev/disk/by-label/MOS' /proc/cmdline && test -f /run/initramfs/memory/data/minios/00-core-amd64.sb && printf 'QA_%s_OK' MINIOS"
+        press Enter
+        wait "QA_MINIOS_OK" timeout 30s
+    }
+}

@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import gettext
+from contextlib import ExitStack
 import os
 import json
 import shutil
@@ -17,7 +18,7 @@ from session_storage import (create_live_session, preflight_session_storage,
                              secure_boot_enabled)
 from mount_utils import unmount_partitions
 from network_config import create_live_network_hook, source_supports_live_network
-from module_selection import discover_module_names
+from module_selection import discover_module_names, list_live_module_names
 from partition_executor import execute_plan
 from partition_planner import build_plan
 from partition_scanner import scan_disk
@@ -412,19 +413,49 @@ def run_live_install(
     )
     # Prove the actual source image supports the requested initrd feature before
     # any partitioning work. The running initrd can differ from the copied one.
-    src = find_minios_source()
+    iso = state.live_iso
+    if iso:
+        iso.check_target(state.target_device)
+    src = iso.source if iso else find_minios_source()
     if not src:
         raise RuntimeError(_("Cannot find MiniOS image."))
     _validate_persistence_settings(state, src)
     session_command = preflight_session_storage(state, require_password=not dry_run)
     layout = scan_disk(state.target_device)
-    # Always rebuild from current placement/filesystem; summary plan is preview-only.
-    plan = build_plan(layout, state.placement, state.filesystem, install_mode=state.install_mode, swap_size_mib=0, boot_layout=state.boot_layout, alongside_size_mib=state.alongside_size_mib, required_root_mib=state.required_root_mib)
-    if any(part.role == "esp" for part in plan.partitions):
+    # Recheck the approved operation, never substitute a different destination.
+    directory = state.placement == "directory"
+    directory_opts = dict(directory_partuuid=state.directory_partuuid, replace_directory=state.replace_directory) if directory else {}
+    plan = build_plan(layout, state.placement, state.filesystem, install_mode=state.install_mode, swap_size_mib=0, boot_layout=state.boot_layout, alongside_size_mib=state.alongside_size_mib, required_root_mib=state.required_root_mib, **directory_opts)
+    if not directory and any(part.role == "esp" for part in plan.partitions):
         # Live media keep an EFI payload even when the installer itself booted via BIOS.
         # Prove it fits the fixed/new or reused ESP before any destructive action.
         efi_bytes = efi_payload_bytes(src)
         plan = build_plan(layout, state.placement, state.filesystem, install_mode=state.install_mode, swap_size_mib=0, boot_layout=state.boot_layout, alongside_size_mib=state.alongside_size_mib, required_root_mib=state.required_root_mib, efi_payload_bytes=efi_bytes)
+    plan.prepare_boot(state.install_mode)
+    plan.bind_source(iso, state.selected_modules)
+    plan.require_approved(state.partition_plan)
+    subdir = "system-" + plan.directory_uuid if directory else None
+    owned_wrapper = None
+    if directory:
+        if plan.root_partition().fstype in ("ntfs", "vfat") and state.persistence_mode == "native":
+            raise RuntimeError(_("Native session storage needs a POSIX filesystem."))
+        from copy_utils import bind_live_data
+        bind_live_data(os.path.dirname(src), "", check_only=True, source=src, subdir=subdir)
+        if plan.previous_directory:
+            from native_deploy import _grub_wrapper
+            owned_wrapper = _grub_wrapper(plan.directory_uuid, "/minios/{}/boot/grub".format(subdir))
+    if iso and not plan.use_gpt and plan.boot_action != "existing_grub":
+        from bootloader_utils import detect_bootloader_type
+        if detect_bootloader_type(src) != "grub-only" and not shutil.which("extlinux"):
+            raise RuntimeError(_("Install extlinux on the running system before preparing BIOS media from another ISO."))
+    if plan.reuse_esp:
+        from native_deploy import _preflight_efi_payload_contract, _preflight_reused_efi_payload_path
+        medium = os.path.dirname(src)
+        _preflight_efi_payload_contract(True, medium)
+        _preflight_reused_efi_payload_path(plan.esp_path, medium, owned_wrapper=owned_wrapper)
+    if plan.live_label:
+        from copy_utils import bind_live_data
+        bind_live_data(os.path.dirname(src), plan.live_label, check_only=True, source=src)
     state.partition_plan = plan
 
     progress_cb(0, _("Preparing target disk..."))
@@ -433,13 +464,21 @@ def run_live_install(
     generated_config = None
     generated_network_hook = None
     success = False
+    stack = ExitStack()
+    data_stack = ExitStack()
     try:
-        root_part, esp_part, root_mount, esp_mount = execute_plan(
-            plan,
-            log_cb,
-            dry_run=dry_run,
-            cancel_cb=lambda: state.cancel_requested,
-        )
+        if directory:
+            from directory_install import destination, mounted
+            root_part, esp_part = plan.root_partition().path, plan.esp_path
+            if not dry_run:
+                root_mount, publish_directory, commit_directory = data_stack.enter_context(destination(plan))
+                if plan.reuse_esp:
+                    from partition_executor import _revalidate_reused_esp
+                    _revalidate_reused_esp(plan)
+                    esp_mount = stack.enter_context(mounted(esp_part, "vfat", write=True))
+        else:
+            root_part, esp_part, root_mount, esp_mount = execute_plan(
+                plan, log_cb, dry_run=dry_run, cancel_cb=lambda: state.cancel_requested)
         if dry_run:
             progress_cb(100, _("Dry run complete."))
             success = True
@@ -451,7 +490,7 @@ def run_live_install(
         if state.user_config.network_method == "static":
             use_live_network = source_supports_live_network(
                 src,
-                module_names=discover_module_names(),
+                module_names=list_live_module_names(src) if iso else discover_module_names(),
                 selected_modules=state.selected_modules,
             )
             if not use_live_network:
@@ -491,10 +530,43 @@ def run_live_install(
             config_hooks=network_hooks,
         )
         _raise_if_canceled(state)
+        if plan.live_label or directory:
+            from copy_utils import bind_live_data
+            bind_live_data(root_mount, plan.live_label, subdir=subdir)
         create_live_session(state, root_mount, progress_cb, log_cb,
-                            command=session_command)
+                             command=session_command, **({"staging_mount": os.path.dirname(root_mount)} if directory else {}))
         _raise_if_canceled(state)
-        if esp_mount:
+        if directory:
+            os.mkdir(os.path.join(root_mount, "new"))
+            os.rename(os.path.join(root_mount, "minios"), os.path.join(root_mount, "new", subdir))
+            publish_directory()
+            # This is the last cancellation point before boot activation. Once
+            # the bootloader references the new data, restoring the old data
+            # would leave that bootloader pointing at the wrong installation.
+            _raise_if_canceled(state)
+        plan.write_phase = "boot"
+        if plan.boot_action == "existing_grub":
+            from grub_hook import publish
+            from native_deploy import _unique_fs_uuid
+            commit_option = {"on_published": commit_directory} if directory else {}
+            if directory and os.path.realpath(root_part) == os.path.realpath(plan.grub_hook[0]):
+                publish(plan, _unique_fs_uuid(root_part), mounted_root=os.path.dirname(root_mount),
+                        **commit_option)
+            else:
+                publish(plan, _unique_fs_uuid(root_part), **commit_option)
+        elif plan.reuse_esp:
+            from native_deploy import (_publish_native_efi, _install_native_efi_boot_entry,
+                                       _grub_wrapper, _unique_fs_uuid)
+            if not esp_mount or not esp_part:
+                raise RuntimeError(_("The approved EFI system partition is not mounted."))
+            wrapper = _grub_wrapper(_unique_fs_uuid(root_part),
+                                    "/minios/{}/boot/grub".format(subdir) if directory else "/minios/boot/grub")
+            _publish_native_efi(os.path.join(medium, "EFI"), os.path.join(esp_mount, "EFI"), wrapper,
+                                lambda: _install_native_efi_boot_entry("/", state.target_device, esp_part,
+                                                                      log_cb, plan.firmware_order),
+                                reuse_esp=True, require_empty=not owned_wrapper, owned_wrapper=owned_wrapper,
+                                **({"on_published": commit_directory} if directory else {}))
+        elif esp_mount:
             progress_cb(97, _("Copying EFI files to ESP..."))
             copy_efi_files(src, esp_mount, log_cb)
             verify_efi_payload(src, esp_mount)
@@ -502,12 +574,15 @@ def run_live_install(
             progress_cb(97, _("Copying EFI files to root..."))
             copy_efi_files(src, root_mount, log_cb)
             verify_efi_payload(src, root_mount)
-        _raise_if_canceled(state)
+        if directory and plan.boot_action != "existing_grub" and not plan.reuse_esp:
+            commit_directory()
+        elif not directory:
+            _raise_if_canceled(state)
 
         # Live installs on an MBR partition table are deliberately dual-boot:
         # keep the EFI payload and also install the BIOS bootloader, regardless
         # of whether the installer itself is running under BIOS or UEFI.
-        if not plan.use_gpt:
+        if plan.wipe_disk and not plan.use_gpt:
             progress_cb(98, _("Installing BIOS bootloader..."))
             install_bootloader(
                 state.target_device,
@@ -517,14 +592,18 @@ def run_live_install(
                 log_cb,
                 root_mount,
                 cancel_cb=lambda: state.cancel_requested,
+                **({"external_source": True} if iso else {})
             )
-        else:
+        elif plan.use_gpt:
             log_cb(_("UEFI install: EFI files copied; no BIOS bootloader written."))
 
-        _raise_if_canceled(state)
+        if not directory:
+            _raise_if_canceled(state)
 
         progress_cb(99, _("Unmounting disk..."))
-        if root_mount or esp_mount:
+        if directory:
+            stack.close()
+        elif root_mount or esp_mount:
             unmount_partitions(root_part, esp_part, root_mount, esp_mount)
             log_cb(_("Cleaned up target mounts."))
             root_mount = None
@@ -532,12 +611,20 @@ def run_live_install(
         progress_cb(100, _("Installation complete!"))
         success = True
     finally:
+        if directory:
+            import sys
+            try:
+                stack.__exit__(*sys.exc_info())
+            finally:
+                data_stack.__exit__(*sys.exc_info())
+        if not success:
+            log_cb(plan.failure_note())
         # Generated merged configs may contain passwords; never leave them in /tmp.
         if generated_config and generated_config != state.config_override_path:
             _cleanup_temp_config(generated_config)
         _cleanup_temp_config(generated_network_hook)
         # Best-effort cleanup on cancel/failure (success path already unmounted).
-        if not success and (root_mount or esp_mount):
+        if not directory and not success and (root_mount or esp_mount):
             try:
                 unmount_partitions(root_part, esp_part, root_mount, esp_mount)
                 log_cb(_("Cleaned up target mounts."))

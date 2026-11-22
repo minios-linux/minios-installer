@@ -171,7 +171,7 @@ def test_alongside_plan_shrinks_then_uses_allocator():
         shrink.return_value = plan_shrink(layout, 8292, output=ext_probe)
         plan = build_plan(layout, PLACEMENT_ALONGSIDE_OS, "ext4")
     assert plan.resize.path == "/dev/sda2"
-    assert [part.role for part in plan.partitions] == ["minios_root", "esp"]
+    assert [part.role for part in plan.partitions] == ["minios_root"]
     assert plan.partitions[0].start_mib >= 1001
 
 

@@ -9,6 +9,7 @@ Author: crims0n <crims0n@minios.dev>
 """
 
 import os
+import hashlib
 import shutil
 import gettext
 import re
@@ -83,6 +84,53 @@ def _make_boot_tree_single_language(directory: str, kind: str) -> None:
                     stream.write(adapted)
 
 
+def _digest_file(path):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.digest()
+
+
+def bind_live_data(root, label, check_only=False, source=None, subdir=None):
+    """Pin initrd data discovery as well as GRUB's kernel/config lookup."""
+    if subdir and not re.fullmatch(r"system-[0-9a-fA-F-]+", subdir):
+        raise ValueError(_("Invalid installation directory."))
+    if not subdir and not re.fullmatch(r"MOS[0-9A-F]{8}", label):
+        raise ValueError(_("Invalid Live filesystem label."))
+    command = re.compile(rb"(?m)^([ \t]*linux(?:efi)?[ \t]+/minios/boot/vmlinuz[^\r\n]*)")
+    argument = (b" from=/minios/" + subdir.encode("ascii") if subdir else
+                b" from=/dev/disk/by-label/" + label.encode("ascii") + b"/minios")
+    found = False
+    tree = os.path.join(source or os.path.join(root, "minios"), "boot/grub")
+    if not os.path.isfile(os.path.join(tree, "grub.cfg")):
+        raise RuntimeError(_("The source has no Live GRUB menu."))
+    for directory, _, names in os.walk(tree):
+        for name in names:
+            if not name.endswith(".cfg"):
+                continue
+            path = os.path.join(directory, name)
+            with open(path, "rb") as stream:
+                data = stream.read()
+            def pin(match):
+                if b" from=" in match.group(1):
+                    raise RuntimeError(_("The source already specifies a Live data location."))
+                return match.group(1) + b" __MINIOS_DIRECTORY_FROM__" if subdir else match.group(1) + argument
+            updated, count = command.subn(pin, data)
+            if subdir:
+                updated = updated.replace(b"/minios/", b"/minios/" + subdir.encode("ascii") + b"/")
+                updated = updated.replace(b" __MINIOS_DIRECTORY_FROM__", argument)
+            if count:
+                found = True
+            if not check_only and updated != data:
+                with open(path, "wb") as stream:
+                    stream.write(updated)
+                if _digest_file(path) != hashlib.sha256(updated).digest():
+                    raise RuntimeError(_("Live menu verification failed."))
+    if not found:
+        raise RuntimeError(_("No supported Live kernel entries were found."))
+
+
 def copy_minios_files(src: str, dst: str, progress_cb: Callable, log_cb: Callable,
                        config_override: Optional[str] = None, boot_config_type: str = "multilang",
                        selected_modules: Optional[Iterable[str]] = None,
@@ -148,6 +196,8 @@ def copy_minios_files(src: str, dst: str, progress_cb: Callable, log_cb: Callabl
         percent = int(18 + (78 * (copied + size) / total))
         progress_cb(percent, _("Copying MiniOS files: ") + rel)
         shutil.copy2(path, dest)
+        if _digest_file(path) != _digest_file(dest):
+            raise RuntimeError(_("Copied file failed SHA-256 verification: {path}").format(path=rel))
         log_cb(_("Copied file: ") + path)
         copied += size
 
@@ -241,7 +291,7 @@ def verify_efi_payload(src: str, dst: str) -> None:
         for name in files:
             source = os.path.join(root, name)
             target = os.path.join(dst, "EFI", os.path.relpath(source, efi_dir))
-            if not os.path.isfile(target) or os.path.getsize(target) != os.path.getsize(source):
+            if not os.path.isfile(target) or _digest_file(target) != _digest_file(source):
                 raise RuntimeError(_("EFI fallback payload copy verification failed."))
 
 

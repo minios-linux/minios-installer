@@ -133,13 +133,16 @@ def preflight_session_storage(state: InstallState,
 
 def create_live_session(state: InstallState, root_mount: str,
                         progress_cb: Callable, log_cb: Callable,
-                        command: Optional[str] = None) -> None:
+                        command: Optional[str] = None, staging_mount=None) -> None:
     """Create and select a real session only inside the mounted target media."""
     if state.persistence_mode == "none":
         return
     if state.cancel_requested:
         raise InstallCanceled(_("Installation canceled by user."))
-    if not root_mount or not os.path.isabs(root_mount) or not os.path.ismount(root_mount):
+    mountpoint = staging_mount or root_mount
+    if (not root_mount or not os.path.isabs(root_mount) or not os.path.ismount(mountpoint) or
+            (staging_mount and (os.path.dirname(os.path.realpath(root_mount)) != os.path.realpath(staging_mount)
+                                or os.stat(root_mount).st_dev != os.stat(staging_mount).st_dev))):
         raise RuntimeError(_("The session target is not a mounted installation partition."))
     root = os.path.realpath(root_mount)
     sessions = os.path.join(root, "minios", "changes")

@@ -34,6 +34,7 @@ def test_module_toggles_cascade_only_within_system_layers(index, active, expecte
     buttons[index].set_active(active)
     window = SimpleNamespace(
         available_modules=names, system_modules=names[:3], module_buttons=buttons,
+        state=SimpleNamespace(live_iso=None),
         _sync_selected_modules_from_buttons=Mock(), _update_modules_count_label=Mock())
 
     InstallerWindow._on_module_toggled(window, buttons[index], index)
@@ -126,7 +127,7 @@ def test_completion_uses_shared_comma_token_popover_case_insensitively():
 
 
 def test_dynblk_compression_choices_intersect_running_and_target_initrds():
-    window = SimpleNamespace()
+    window = SimpleNamespace(state=SimpleNamespace(live_iso=None))
     with patch('main_installer.find_minios_source', return_value='/media/minios'), \
          patch('main_installer.source_dynblk_compression_codecs',
                return_value=('none', 'lz4', 'zstd')), \
@@ -232,6 +233,7 @@ def test_module_size_precalculation_uses_owner_safe_background_task():
 
     window = SimpleNamespace(
         available_modules=['01-core.sb'],
+        state=SimpleNamespace(live_iso=None),
         _finish_module_size_calculation=Mock(),
     )
     with patch('main_installer.BackgroundTask', Task), \

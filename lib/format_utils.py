@@ -72,22 +72,23 @@ def validate_filesystem_for_plan(filesystem: str, use_gpt: bool, install_mode: s
         )
 
 
-def format_partitions(primary: str, fs: str, efi: Optional[str]) -> None:
+def format_partitions(primary: str, fs: str, efi: Optional[str], label="") -> None:
     """
     Format the primary partition (and EFI partition if provided).
 
     Always force FAT32 (-F 32): 100 MiB ESPs otherwise default to FAT16 under
     dosfstools, which many UEFI firmwares reject.
     """
+    flags = (["-n" if fs == "fat32" else "-L", label] if label else [])
     if fs == 'fat32':
         run_command(
-            ['mkfs.vfat', '-F', '32', primary],
+            ['mkfs.vfat', '-F', '32'] + flags + [primary],
             _("Failed to format ") + primary + ".",
         )
     elif fs in ('btrfs', 'ntfs'):
-        run_command([f'mkfs.{fs}', '-f', primary], _("Failed to format ") + primary + ".")
+        run_command([f'mkfs.{fs}', '-f'] + flags + [primary], _("Failed to format ") + primary + ".")
     else:
-        run_command([f'mkfs.{fs}', '-F', primary], _("Failed to format ") + primary + ".")
+        run_command([f'mkfs.{fs}', '-F'] + flags + [primary], _("Failed to format ") + primary + ".")
     if efi:
         run_command(
             ['mkfs.vfat', '-F', '32', efi],

@@ -44,6 +44,7 @@ from live_deploy import (
 from module_selection import (
     calculate_module_sizes,
     discover_module_names,
+    list_live_module_names,
     normalize_selected_modules,
     payload_overhead_bytes,
     required_prefix_count,
@@ -69,7 +70,7 @@ from minios_security.capabilities import load_capabilities, support_class
 from minios_security.security_profiles import SECURITY_PROFILE_IDS, profile_required_capabilities
 from minios_gui import (BackgroundTask, HelpPopoverButton, LogView,
                         PasswordEntry, StatusBanner, TokenCompletionPopover,
-                        apply_minios_css, ask_confirmation, classify_module,
+                        apply_minios_css, ask_confirmation, choose_open_file, classify_module,
                         format_bytes, new_header_bar, resolve_icon,
                         show_error_dialog)
 
@@ -136,6 +137,12 @@ def backend_command_for_state(state):
         command.extend(["--swap-size", str(state.swap_size_mib)])
     else:
         command.extend(["--boot-menu", state.boot_config_type])
+        if state.placement == "directory":
+            command.extend(["--data-partuuid", state.directory_partuuid])
+            if state.replace_directory:
+                command.append("--replace-directory")
+        if state.live_iso:
+            command.extend(["--source", state.live_iso.path])
     command.extend(["--modules", ",".join(state.selected_modules)])
     if state.install_mode == "live" and state.persistence_mode != "none":
         command.extend(["--persistence-mode", state.persistence_mode])
@@ -1088,20 +1095,23 @@ class InstallerWindow(Gtk.ApplicationWindow):
     def _start_module_size_calculation(self):
         """Precompute both modes before the user reaches the Modules step."""
         module_names = list(self.available_modules)
+        iso = self.state.live_iso
+        source = iso.source if iso else None
+        self.module_sizes_ready = False
 
         def work(_token):
             sizes = {
-                "live": calculate_module_sizes(module_names, install_mode="live"),
+                "live": calculate_module_sizes(module_names, install_mode="live", minios_source=source),
                 "native": calculate_module_sizes(module_names, install_mode="native"),
             }
             overhead = {
-                "live": payload_overhead_bytes(module_names, install_mode="live"),
+                "live": payload_overhead_bytes(module_names, install_mode="live", minios_source=source),
                 "native": payload_overhead_bytes(module_names, install_mode="native"),
             }
             return sizes, overhead
 
         def finished(outcome):
-            if outcome.succeeded:
+            if outcome.succeeded and self.state.live_iso is iso:
                 self._finish_module_size_calculation(*outcome.value)
 
         self._module_size_task = BackgroundTask(
@@ -1291,7 +1301,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         cached = getattr(self, "_dynblk_compression_codecs_cache", None)
         if cached is not None:
             return cached
-        source = find_minios_source()
+        source = self.state.live_iso.source if self.state.live_iso else find_minios_source()
         source_codecs = source_dynblk_compression_codecs(source) if source else ("none",)
         runtime_codecs = set(runtime_dynblk_compression_codecs())
         codecs = tuple(codec for codec in source_codecs if codec in runtime_codecs)
@@ -1334,6 +1344,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
 
     def _on_destroy(self, *_args):
         stop_disk_monitoring(self._refresh_disks_idle)
+        if self.state.live_iso:
+            self.state.live_iso.close()
         override = getattr(self.state, "config_override_path", None)
         if override and os.path.isfile(override):
             try:
@@ -1781,6 +1793,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self._refresh_mode_card_styles()
             return
         self.state.set_install_mode(mode)
+        if mode == "native" and self.state.live_iso:
+            self._replace_live_iso(None)
         self._update_required_root_size()
         if mode == "native":
             self.state.download_missing_packages = True
@@ -2762,11 +2776,46 @@ class InstallerWindow(Gtk.ApplicationWindow):
             else:
                 ctx.remove_class("error")
 
+    def _replace_live_iso(self, iso):
+        old = self.state.live_iso
+        self.state.live_iso = iso
+        self.available_modules = list_live_module_names(iso.source) if iso else discover_module_names()
+        self.state.selected_modules = list(self.available_modules)
+        self.state.partition_plan = None
+        self._dynblk_compression_codecs_cache = None
+        self._start_module_size_calculation()
+        if old:
+            old.close()
+
+    def _choose_live_iso(self, _button):
+        from live_iso import LiveISO
+        path = choose_open_file(self, _("Choose a MiniOS Live ISO"), filters=[("ISO", ("*.iso", "*.ISO"))])
+        if path:
+            try:
+                self._replace_live_iso(LiveISO(path))
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                self._show_error(str(exc))
+            self._show_step(self.current_step)
+
     def _step_modules(self):
         self._page_title(
             _("Modules"),
             _("Choose modules to install. Selecting a system layer also includes all lower system layers. Modules in minios/modules are selected independently."),
         )
+        iso = self.state.live_iso
+        if self.state.install_mode == "live":
+            sources = Gtk.Box(spacing=8)
+            label = Gtk.Label(label=iso.path if iso else _("Running Live medium"), xalign=0)
+            label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            sources.pack_start(label, True, True, 0)
+            chooser = Gtk.Button.new_with_label(_("Choose ISO…"))
+            chooser.connect("clicked", self._choose_live_iso)
+            sources.pack_start(chooser, False, False, 0)
+            if iso:
+                reset = Gtk.Button.new_with_label(_("Use running medium"))
+                reset.connect("clicked", lambda *_: (self._replace_live_iso(None), self._show_step(self.current_step)))
+                sources.pack_start(reset, False, False, 0)
+            self.content_body.pack_start(sources, False, False, 0)
         if not self.available_modules:
             note = Gtk.Label(label=_("No MiniOS modules were found in the live media."), xalign=0)
             note.set_line_wrap(True)
@@ -2778,11 +2827,11 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self.state.selected_modules = list(self.available_modules)
         else:
             self.state.selected_modules = normalize_selected_modules(
-                self.available_modules, self.state.selected_modules
+                self.available_modules, self.state.selected_modules, iso.source if iso else None
             )
 
-        self.system_modules = system_module_names(self.available_modules)
-        mandatory_count = required_prefix_count(self.system_modules)
+        self.system_modules = system_module_names(self.available_modules, iso.source if iso else None)
+        mandatory_count = required_prefix_count(self.system_modules, iso.source if iso else None)
         mandatory_modules = set(self.system_modules[:mandatory_count])
         available_info = Gtk.Label(
             label=_("{required} required layers and {optional} optional layers are available.").format(
@@ -2908,7 +2957,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
                     for pos in range(index, len(self.module_buttons)):
                         if self.available_modules[pos] in system:
                             self.module_buttons[pos].set_active(False)
-                    mandatory = set(self.system_modules[:required_prefix_count(self.system_modules)])
+                    iso = self.state.live_iso
+                    mandatory = set(self.system_modules[:required_prefix_count(self.system_modules, iso.source if iso else None)])
                     for name, module_button in zip(self.available_modules, self.module_buttons):
                         if name in mandatory:
                             module_button.set_active(True)
@@ -3016,7 +3066,20 @@ class InstallerWindow(Gtk.ApplicationWindow):
         free_radio = Gtk.RadioButton.new_with_label_from_widget(erase_radio, _("Install in existing free space"))
         alongside_radio = Gtk.RadioButton.new_with_label_from_widget(erase_radio, _("Install alongside another system"))
         manual_radio = Gtk.RadioButton.new_with_label_from_widget(erase_radio, _("Manual partitioning"))
-        erase_radio.set_active(self.state.placement not in (PLACEMENT_FREE_SPACE, PLACEMENT_ALONGSIDE_OS, "manual"))
+        directory_radio = Gtk.RadioButton.new_with_label_from_widget(erase_radio, _("Install Live in /minios on an existing partition"))
+        self.directory_targets = Gtk.ComboBoxText()
+        self.directory_replaceable = set()
+        self.directory_replace = Gtk.CheckButton(label=_("Allow complete replacement of the existing /minios directory"))
+        def select_partition(combo):
+            self.state.directory_partuuid = combo.get_active_id() or ""
+            self.state.replace_directory = False
+            self.directory_replace.set_active(False)
+            self.directory_replace.set_sensitive(self.state.placement == "directory" and
+                                                 self.state.directory_partuuid in self.directory_replaceable)
+        self.directory_targets.connect("changed", select_partition)
+        self.directory_replace.connect("toggled", lambda button: setattr(self.state, "replace_directory", button.get_active()))
+        erase_radio.set_active(self.state.placement not in (PLACEMENT_FREE_SPACE, PLACEMENT_ALONGSIDE_OS, "manual", "directory"))
+        directory_radio.set_active(self.state.placement == "directory")
         free_radio.set_active(self.state.placement == PLACEMENT_FREE_SPACE)
         alongside_radio.set_active(self.state.placement == PLACEMENT_ALONGSIDE_OS)
         manual_radio.set_active(self.state.placement == "manual")
@@ -3053,6 +3116,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
                     self.manual_controller = None
                     self.state.manual_partition_plan = None
                 self.state.placement = placement
+                self.directory_targets.set_sensitive(placement == "directory")
+                self.directory_replace.set_sensitive(placement == "directory" and
+                                                     self.state.directory_partuuid in self.directory_replaceable)
                 self._refresh_manual_placement()
                 self._refresh_alongside_placement()
                 self._update_partition_preview()
@@ -3061,6 +3127,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         free_radio.connect("toggled", lambda btn: on_placement(btn, PLACEMENT_FREE_SPACE))
         alongside_radio.connect("toggled", lambda btn: on_placement(btn, PLACEMENT_ALONGSIDE_OS))
         manual_radio.connect("toggled", lambda btn: on_placement(btn, "manual"))
+        directory_radio.connect("toggled", lambda btn: on_placement(btn, "directory"))
         self.erase_placement_radio = erase_radio
         self.free_placement_radio = free_radio
         self.manual_placement_radio = manual_radio
@@ -3068,6 +3135,12 @@ class InstallerWindow(Gtk.ApplicationWindow):
         settings_box.pack_start(erase_desc, False, False, 0)
         settings_box.pack_start(free_radio, False, False, 0)
         settings_box.pack_start(free_desc, False, False, 0)
+        if self.state.install_mode == "live":
+            for widget in (directory_radio, self.directory_targets, self.directory_replace):
+                settings_box.pack_start(widget, False, False, 0)
+            self.directory_targets.set_sensitive(self.state.placement == "directory")
+            self.directory_replace.set_sensitive(False)
+            self._refresh_directory_targets()
         settings_box.pack_start(alongside_radio, False, False, 0)
         settings_box.pack_start(self.alongside_placement_description, False, False, 0)
         settings_box.pack_start(manual_radio, False, False, 0)
@@ -3949,6 +4022,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
                 boot_layout=self.state.boot_layout,
                 alongside_size_mib=self.state.alongside_size_mib,
                 required_root_mib=self.state.required_root_mib,
+                directory_partuuid=self.state.directory_partuuid, replace_directory=self.state.replace_directory,
             )
         except Exception as exc:
             self._partition_segments = []
@@ -4047,7 +4121,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self.free_placement_radio.set_sensitive(available)
         if available:
             self.free_placement_description.set_text(
-                _("Keeps existing partitions and uses free space only. Safer if the disk has other systems.")
+                _("Creates a partition in unallocated disk space. The review shows how MiniOS will be added to the boot menu.")
             )
         else:
             self.free_placement_description.set_text(
@@ -4508,6 +4582,19 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self._update_partition_preview()
         return False
 
+    def _refresh_directory_targets(self):
+        from directory_install import candidates, supports_directory_replacement
+        saved = self.state.directory_partuuid
+        self.directory_replaceable.clear()
+        self.directory_targets.remove_all()
+        if self.state.target_device:
+            for p in candidates(scan_disk(self.state.target_device)):
+                if supports_directory_replacement(p.fstype):
+                    self.directory_replaceable.add(p.partuuid)
+                self.directory_targets.append(p.partuuid, "{}  {}  {}".format(p.path, p.fstype, p.label))
+        if saved:
+            self.directory_targets.set_active_id(saved)
+
     def _on_disk_selected(self, _listbox, row):
         selected = getattr(row, "device", None) if row else None
         previous = self.state.target_device
@@ -4524,6 +4611,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self.manual_context = None
             self.state.manual_partition_plan = None
         self.state.target_device = selected
+        if hasattr(self, "directory_targets") and selected != previous:
+            self.state.directory_partuuid = ""
+            self._refresh_directory_targets()
         if self.state.target_device:
             meta = getattr(row, "disk_meta", None) or {}
             try:
@@ -4554,6 +4644,10 @@ class InstallerWindow(Gtk.ApplicationWindow):
         show_error_dialog(self, _("Installation Error"), message)
 
     def _build_plan_or_error(self):
+        if self.state.live_iso:
+            self.state.live_iso.check_target(self.state.target_device)
+            if not self.module_sizes_ready or not self._update_required_root_size():
+                raise RuntimeError(_("The selected ISO has not been measured yet."))
         persistence_error = self._persistence_validation_message()
         if persistence_error:
             raise RuntimeError(persistence_error)
@@ -4581,7 +4675,10 @@ class InstallerWindow(Gtk.ApplicationWindow):
             boot_layout=self.state.boot_layout,
             alongside_size_mib=self.state.alongside_size_mib,
             required_root_mib=self.state.required_root_mib,
+            directory_partuuid=self.state.directory_partuuid, replace_directory=self.state.replace_directory,
         )
+        self.state.partition_plan.prepare_boot(self.state.install_mode)
+        self.state.partition_plan.bind_source(self.state.live_iso, self.state.selected_modules)
         return self.state.partition_plan
 
     def _summary_card(self, title, body_widget):
@@ -4652,6 +4749,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
         try:
             plan = self._build_plan_or_error()
             lines = plan.summary_lines()
+            if self.state.live_iso:
+                lines.insert(0, _("Source ISO: {path}").format(path=self.state.live_iso.path))
             can_install = True
         except Exception as exc:
             plan = None
@@ -4738,7 +4837,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
             if plan.use_efi and plan.use_gpt:
                 disk_meta = (disk_meta + " · " if disk_meta else "") + _("UEFI/GPT layout (no BIOS bootloader)")
             elif plan.use_efi:
-                disk_meta = (disk_meta + " · " if disk_meta else "") + _("UEFI/MBR layout (no BIOS bootloader)")
+                disk_meta = (disk_meta + " · " if disk_meta else "") + (
+                    _("MBR layout with BIOS and UEFI boot") if self.state.install_mode == "live"
+                    else _("UEFI/MBR layout (no BIOS bootloader)"))
             else:
                 disk_meta = (disk_meta + " · " if disk_meta else "") + _("BIOS/MBR layout with bootloader")
             target_label = Gtk.Label(xalign=0)
@@ -4850,7 +4951,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
             box.pack_start(self._summary_card(_("System"), summary), False, False, 0)
 
         if self.available_modules:
-            modules = normalize_selected_modules(self.available_modules, self.state.selected_modules)
+            iso = self.state.live_iso
+            modules = normalize_selected_modules(self.available_modules, self.state.selected_modules, iso.source if iso else None)
             modules_label = Gtk.Label(xalign=0)
             modules_label.set_text(
                 _("{selected} of {total}").format(selected=len(modules), total=len(self.available_modules))
@@ -4941,10 +5043,12 @@ class InstallerWindow(Gtk.ApplicationWindow):
                 box.pack_start(self._summary_card(_("Required packages"), pkg_box), False, False, 0)
 
         manual_destructive = bool(can_install and self.state.placement == "manual" and plan.destructive)
-        if manual_destructive:
+        replacing = bool(can_install and getattr(plan, "previous_directory", ()))
+        if manual_destructive or replacing:
             banner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             banner.get_style_context().add_class("warning-banner")
-            confirm = Gtk.CheckButton(label=_("I understand that the listed manual actions modify existing partitions and can cause permanent data loss."))
+            confirm = Gtk.CheckButton(label=(_("Delete everything in {path}:/minios, including saved sessions, installed packages and user modules.").format(path=plan.root_partition().path)
+                                             if replacing else _("I understand that the listed manual actions modify existing partitions and can cause permanent data loss.")))
             banner.pack_start(confirm, True, True, 0)
             confirm.connect("toggled", lambda btn: self.next_button.set_sensitive(btn.get_active() and getattr(self, "summary_package_can_continue", True)))
             box.pack_start(banner, False, False, 0)
@@ -4958,6 +5062,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self._nav(False, _("Resize and install"), destructive_next=True)
             if hasattr(self, "resize_confirm") and self.resize_confirm.get_active() and package_can_continue:
                 self.next_button.set_sensitive(True)
+        elif replacing:
+            self._nav(False, _("Replace directory and install"), destructive_next=True)
         elif manual_destructive:
             self._nav(False, _("Apply manual plan"), destructive_next=True)
         else:

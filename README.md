@@ -41,6 +41,71 @@ Manual mode supports GPT with UEFI and primary MBR with UEFI or BIOS. BIOS on GP
 
 ## Alongside Installation
 
+For a Live installation **inside an existing partition**, choose the directory
+option and the target partition. The CLI equivalent is `--placement directory
+--data-partuuid UUID` on `plan` and `install`. No partition is created, resized,
+formatted or relabelled. The payload lives under `/minios/system-<filesystem-UUID>`
+so the initramfs can locate it even on an unlabelled Windows volume. Existing
+`/minios` is a collision by default. `--replace-directory` plus installation
+confirmation replaces the whole tree, including saved sessions and local modules;
+it is not an update or migration. The replacement is staged on the same volume.
+The existing boot integration requirements still apply. NTFS must be unencrypted,
+fully shut down and pass the read/write probe without forced recovery.
+
+On ext3 and ext4 the installer first tests an atomic directory exchange on
+the mounted volume. For NTFS it uses `ntfs-3g` with `norecover` and
+`windows_names` after `ntfs-3g.probe --readwrite`. Neither `ntfs-3g` nor the
+tested kernel `ntfs3` driver supports atomic exchange. The installer writes its
+intent to a root-private directory under `/run/minios-installer-directory`,
+keyed by the partition and filesystem UUIDs. It then moves `/minios` to
+`/.minios-ntfs-<id>/previous` and publishes the staged tree as `/minios`. It
+checks the NTFS record number and creation time of each directory and retains
+the previous tree until bootloader publication succeeds. Native ext2 and VFAT
+support a first installation only. VFAT can exchange directory names on some
+kernels, but its inode numbers are assigned at lookup and its on-disk timestamps
+cannot prove that `/minios` is the directory approved before a remount.
+
+If the installer process is killed, the next `plan` or `install` for the same
+NTFS volume in the same Linux boot checks the trusted intent before planning
+any new changes. If `/minios` is missing and both trees match, it restores
+`previous`. If the new tree already occupies `/minios`, it keeps it and
+preserves the old tree in staging because the bootloader may already refer to
+the new tree. Recovery does not delete either tree and refuses mismatched or
+ambiguous paths. It never uses NTFS files as recovery instructions.
+
+The `/run` record does not survive a reboot. If `/minios` is missing and the
+installer reports unverified staging, do not retry by deleting the staging
+directory. On the correct NTFS volume, inspect the `previous` and `new` trees
+read-only and back them up. Once you have identified the previous tree and
+confirmed that `/minios` is absent, mount the volume writable and rename that
+specific `previous` directory back to `/minios` without overwriting anything
+(for example, use `mv -nT` on the two verified paths). If the trees or the
+bootloader state cannot be identified, leave the volume intact for manual
+repair. This protocol does not make data and bootloader publication a single
+transaction or guarantee recovery from a power failure.
+
+`free_space` means unpartitioned space; `alongside_os` shrinks a filesystem.
+The final review shows the planned boot action. When adding an entry on a
+shared EFI system partition the installer keeps the existing firmware default
+and removable fallback, stages the MiniOS boot files in `EFI/minios`, and
+appends a firmware entry. Signed GRUB may need a small configuration in its
+vendor directory. Conflicting vendor configuration, ambiguous ESP selection
+and unavailable firmware variables prevent automatic installation.
+
+For Live BIOS preserve installs, the supported existing menu is deliberately
+narrow: a single recognizable ext-based Linux installation on an MBR disk,
+with a matching contiguous embedded GRUB core and a `custom.cfg` hook. The
+installer adds a menu entry without installing MBR code or changing the active
+partition. Unknown configurations are rejected before partitioning. Preparing
+a new portable disk still uses the ordinary BIOS/UEFI media layout.
+
+Live sources can also be selected in the Modules page or with
+`minios-deploy plan DEVICE --source IMAGE.iso` / `install DEVICE --source IMAGE.iso`.
+Use a separate local disk with identifiable backing storage. Preparing SYSLINUX
+BIOS media from an alternate ISO needs `extlinux` installed on the running host.
+The installer verifies the Live copy by content before activating the boot entry.
+This is a new installation, not an in-place system or session upgrade.
+
 Alongside mode can shrink an eligible unmounted final ext2/ext3/ext4 or NTFS partition. Filesystem checks and shrink complete before the partition boundary is changed. Missing resize tools are installed only after explicit consent. Unsupported, mounted, nested, dirty, ambiguous, or unsafe layouts are refused.
 
 ## Session Persistence

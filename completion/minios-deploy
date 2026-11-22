@@ -123,7 +123,9 @@ _minios_deploy() {
             return 0
             ;;
         --placement)
-            COMPREPLY=( $(compgen -W "erase_all free_space alongside_os" -- "$cur") )
+            local places="erase_all free_space alongside_os"
+            $native_mode || places+=" directory"
+            COMPREPLY=( $(compgen -W "$places" -- "$cur") )
             return 0
             ;;
         --boot-layout)
@@ -163,7 +165,7 @@ _minios_deploy() {
             _minios_deploy_modules "$cur"
             return 0
             ;;
-        --config-file)
+        --config-file|--source)
             if $native_mode; then
                 return 0
             fi
@@ -201,9 +203,9 @@ _minios_deploy() {
     fi
 
     local common_opts="-h --help"
-    local live_plan_opts=""
+    local live_plan_opts="--source --data-partuuid --replace-directory"
     if $session_available; then
-        live_plan_opts="--persistence-mode --persistence-encryption --persistence-compression --persistence-size"
+        live_plan_opts+=" --persistence-mode --persistence-encryption --persistence-compression --persistence-size"
     fi
     local native_plan_opts="--swap-size"
     local plan_opts="--filesystem --placement --alongside-size --mode --modules --boot-layout --json"
