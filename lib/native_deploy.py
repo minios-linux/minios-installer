@@ -2145,6 +2145,18 @@ def _apply_native_settings(target: str, state: InstallState, log_cb: Callable[[s
     if os.path.isfile(os.path.join(target, "usr/bin/start-xorg.sh")):
         _write_text(os.path.join(target, "etc/live/config.conf.d/99-native-xorg.conf"),
                     "LIVE_USERNAME=" + shlex.quote(account) + "\n", dry_run=dry_run)
+        if _target_has_executable(target, "/usr/lib/systemd/system/xorg.service", "/lib/systemd/system/xorg.service"):
+            # Let logind give the session control of the active VT and GPU.
+            # su from the live launcher does not reliably acquire the VT.
+            chvt = "/usr/bin/chvt" if _target_has_executable(target, "/usr/bin/chvt") else "/bin/chvt"
+            _write_text(os.path.join(target, "etc/systemd/system/xorg.service.d/native-session.conf"),
+                        "[Service]\n"
+                        f"User={account}\n"
+                        "PAMName=login\n"
+                        f"ExecStartPre=+{chvt} 7\n"
+                        "ExecStart=\n"
+                        "ExecStart=/usr/bin/startx -- :0 vt7 -keeptty -novtswitch -nolisten tcp\n",
+                        dry_run=dry_run)
     if user.full_name:
         _chroot(target, ["chfn", "-f", user.full_name, account], log_cb, dry_run=dry_run)
     if user.password:

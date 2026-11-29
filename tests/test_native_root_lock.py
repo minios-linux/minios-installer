@@ -55,12 +55,17 @@ def test_native_locks_root_when_no_root_password():
 def test_native_startx_keeps_selected_account_after_live_cleanup(tmp_path):
     target = str(tmp_path)
     _write(os.path.join(target, "usr/bin/start-xorg.sh"))
+    _write(os.path.join(target, "usr/lib/systemd/system/xorg.service"))
     state = InstallState(install_mode="native")
     state.user_config = UserConfig(username="alice")
     with patch("native_deploy._target_user_exists", return_value=True), patch("native_deploy._chroot"):
         _apply_native_settings(target, state, lambda _: None)
         _cleanup_native_live_packages(target, lambda _: None)
     assert (tmp_path / "etc/live/config.conf.d/99-native-xorg.conf").read_text() == "LIVE_USERNAME=alice\n"
+    unit = (tmp_path / "etc/systemd/system/xorg.service.d/native-session.conf").read_text().splitlines()
+    assert "User=alice" in unit and "PAMName=login" in unit
+    assert "ExecStartPre=+/bin/chvt 7" in unit
+    assert any(line.startswith("ExecStart=/usr/bin/startx ") for line in unit)
 
 
 def test_native_sets_root_password_when_provided():
