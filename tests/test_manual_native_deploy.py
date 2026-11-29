@@ -95,7 +95,7 @@ def test_native_manual_failure_cleans_mounted_collection(tmp_path):
     state.manual_partition_plan = type('InjectedPlan', (), {'use_efi': False})()
     mounted = [str(tmp_path / 'root'), str(tmp_path / 'root/home')]
     with patch('native_deploy._preflight_manual_native'), \
-         patch('native_deploy._preflight_selected_kernel'), \
+         patch('native_deploy._validated_native_source'), \
          patch('native_deploy.execute_manual_plan', return_value=result), \
          patch('native_deploy._mount_manual_targets', return_value=(
              mounted[0], str(tmp_path), mounted, native_deploy._manual_assignment_entries(result))), \
@@ -220,7 +220,7 @@ def test_manual_preflight_covers_partition_resize_format_and_mount_tools():
             'mkfs.ext4', 'mount', 'umount', 'blkid', 'lsblk'} <= required
 
 
-def test_manual_preflight_stages_boot_packages_even_when_live_host_has_them():
+def test_manual_preflight_stages_boot_packages_even_when_live_host_has_them(tmp_path):
     import native_deploy
     from install_state import InstallState
 
@@ -232,15 +232,16 @@ def test_manual_preflight_stages_boot_packages_even_when_live_host_has_them():
          patch('native_deploy.native_missing_packages', return_value=[]), \
          patch('native_deploy.preflight_package_download', return_value={'missing': [], 'apt_available': False}), \
          patch('native_deploy.prepare_package_cache', return_value='/cache') as stage:
-        native_deploy._refresh_manual_preflight(state, plan)
+        native_deploy._refresh_manual_preflight(state, plan, str(tmp_path))
 
     assert state.package_cache_path == '/cache'
     assert 'grub-pc-bin' in stage.call_args[0][0]
     assert 'grub-pc' not in stage.call_args[0][0]
     assert 'grub-common' in stage.call_args[0][0]
+    assert 'initramfs-tools' in stage.call_args[0][0]
 
 
-def test_manual_preflight_refuses_unproven_target_when_downloads_disabled():
+def test_manual_preflight_refuses_unproven_target_when_downloads_disabled(tmp_path):
     import native_deploy
     from install_state import InstallState
 
@@ -251,10 +252,10 @@ def test_manual_preflight_refuses_unproven_target_when_downloads_disabled():
 
     with patch('native_deploy.preflight_selected_bundles', return_value=1):
         with pytest.raises(RuntimeError, match='cannot prove'):
-            native_deploy._refresh_manual_preflight(state, plan)
+            native_deploy._refresh_manual_preflight(state, plan, str(tmp_path))
 
 
-def test_manual_preflight_accepts_staged_boot_package_cache():
+def test_manual_preflight_accepts_staged_boot_package_cache(tmp_path):
     import native_deploy
     from install_state import InstallState
 
@@ -265,7 +266,7 @@ def test_manual_preflight_accepts_staged_boot_package_cache():
     with patch('native_deploy.preflight_selected_bundles', return_value=1), \
          patch('native_deploy.preflight_package_download', return_value={'missing': [], 'apt_available': False}), \
          patch('native_deploy.prepare_package_cache', return_value='/cache'):
-        native_deploy._refresh_manual_preflight(state, plan)
+        native_deploy._refresh_manual_preflight(state, plan, str(tmp_path))
 
     assert state.package_cache_path == '/cache'
 

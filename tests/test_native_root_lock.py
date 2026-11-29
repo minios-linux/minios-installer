@@ -465,7 +465,7 @@ def test_native_user_creation_happens_before_live_package_cleanup():
         overlay = stack.enter_context(patch("native_deploy.BundleOverlay"))
         for target in (
             "_copy_native_root", "_prepare_runtime_dirs", "_patch_sysv_quiet_wrapper",
-            "_preflight_selected_kernel", "_mount_chroot_api", "_unmount_chroot_api",
+            "_mount_chroot_api", "_unmount_chroot_api",
             "_install_native_packages", "_write_fstab", "_install_native_bootloader",
             "unmount_partitions",
         ):
@@ -477,6 +477,8 @@ def test_native_user_creation_happens_before_live_package_cleanup():
         stack.enter_context(patch("native_deploy.apply_security_profile", side_effect=lambda *_a, **_kw: events.append("profile")))
         stack.enter_context(patch("native_deploy._apply_native_settings", side_effect=lambda *_a, **_kw: events.append("settings")))
         register = stack.enter_context(patch("native_deploy._maybe_restore_kernel_metadata"))
+        selected = stack.enter_context(patch("native_deploy._validated_native_source"))
+        selected.return_value.__enter__.return_value = "/source"
         overlay.return_value.__enter__.return_value = "/source"
         registration = MagicMock(kernel_version="test")
         register.return_value = (registration, "/boot/vmlinuz-test", "/boot/initrd.img-test")
@@ -502,7 +504,7 @@ def test_native_uefi_erase_all_offline_reaches_disk_executor_without_grub_downlo
          patch("native_deploy._preflight_reused_efi_variables"), \
          patch("native_deploy._preflight_efi_payload_contract"), \
          patch("native_deploy._preflight_reused_efi_payload"), \
-         patch("native_deploy._preflight_selected_kernel"), \
+         patch("native_deploy._validated_native_source", **{"return_value.__enter__.return_value": "/source"}), \
          patch("native_deploy.native_missing_packages", return_value=["grub-common", "efibootmgr"]), \
          patch("native_deploy.preflight_package_download") as download_preflight, \
          patch("native_deploy.prepare_package_cache") as prepare_cache, \
@@ -529,7 +531,7 @@ def test_native_multiboot_offline_is_blocked_before_disk_changes():
          patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
          patch("native_deploy.scan_disk"), \
          patch("native_deploy.build_plan", return_value=plan), \
-         patch("native_deploy._preflight_selected_kernel"), \
+         patch("native_deploy._validated_native_source", **{"return_value.__enter__.return_value": "/source"}), \
          patch("native_deploy.native_missing_packages", return_value=["grub-pc", "os-prober"]), \
          patch("native_deploy.execute_plan") as execute:
         with pytest.raises(RuntimeError, match="requires GRUB and os-prober"):
@@ -555,7 +557,7 @@ def test_native_download_failure_is_blocked_before_disk_changes():
          patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
          patch("native_deploy.scan_disk"), \
          patch("native_deploy.build_plan", return_value=plan), \
-         patch("native_deploy._preflight_selected_kernel"), \
+         patch("native_deploy._validated_native_source", **{"return_value.__enter__.return_value": "/source"}), \
          patch("native_deploy.native_missing_packages", return_value=["grub-pc"]), \
          patch("native_deploy.preflight_package_download", return_value={"missing": ["grub-pc"]}), \
          patch("native_deploy.execute_plan") as execute:
@@ -565,7 +567,8 @@ def test_native_download_failure_is_blocked_before_disk_changes():
     execute.assert_not_called()
 
 
-def test_native_stages_complete_target_package_closure_before_disk_changes():
+@pytest.mark.parametrize("with_provider", [False, True])
+def test_native_stages_complete_target_package_closure_before_disk_changes(tmp_path, with_provider):
     import native_deploy
     import pytest
     from partition_models import PartitionPlan
@@ -577,18 +580,26 @@ def test_native_stages_complete_target_package_closure_before_disk_changes():
         download_missing_packages=True,
     )
     plan = PartitionPlan(device="/dev/sda", use_gpt=False, wipe_disk=True, use_efi=False)
-    required = ["grub-pc", "grub-common", "initramfs-tools", "e2fsprogs"]
+    generator = tmp_path / "usr/bin/dracut"
+    generator.parent.mkdir(parents=True)
+    generator.touch()
+    if with_provider:
+        status = tmp_path / "var/lib/dpkg/status"
+        status.parent.mkdir(parents=True)
+        status.write_text("Package: minios-native-dracut\nStatus: install ok installed\nProvides: linux-initramfs-tool\n")
+    required = ["grub-pc", "grub-common"] + ([] if with_provider else ["initramfs-tools"]) + ["e2fsprogs"]
 
     with patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
          patch("native_deploy.scan_disk"), \
          patch("native_deploy.build_plan", return_value=plan), \
-         patch("native_deploy._preflight_selected_kernel"), \
-         patch("native_deploy.manual_native_package_requirements", return_value=required), \
+         patch("native_deploy._validated_native_source") as selected, \
+         patch("package_preflight.subprocess.run", side_effect=AssertionError("queried live dpkg")), \
          patch("native_deploy.native_missing_packages", return_value=["grub-pc"]), \
          patch("native_deploy.preflight_package_download", return_value={"missing": []}), \
          patch("native_deploy.preflight_ok", return_value=True), \
          patch("native_deploy.prepare_package_cache", side_effect=RuntimeError("stop")) as stage, \
          patch("native_deploy.execute_plan") as execute:
+        selected.return_value.__enter__.return_value = str(tmp_path)
         with pytest.raises(RuntimeError, match="could not be downloaded"):
             native_deploy.run_native_install(state, lambda *_: None, lambda *_: None)
 
@@ -606,7 +617,7 @@ def test_format1_preflight_failure_is_before_disk_executor():
     with patch("native_deploy.resolve_install_device", return_value="/dev/sda"), \
          patch("native_deploy.scan_disk"), \
          patch("native_deploy.build_plan", return_value=plan), \
-         patch("native_deploy._preflight_selected_kernel", side_effect=RuntimeError("bad format-1")), \
+         patch("native_deploy._validated_native_source", side_effect=RuntimeError("bad format-1")), \
          patch("native_deploy.execute_plan") as execute:
         with pytest.raises(RuntimeError, match="bad format-1"):
             native_deploy.run_native_install(state, lambda *_: None, lambda *_: None)
@@ -632,7 +643,8 @@ def test_format1_preflight_defers_target_dependency_validation(tmp_path):
          patch("native_deploy.get_live_source_mount", return_value=str(tmp_path / "live")), \
          patch("native_deploy.native_kernel_architecture_preflight"):
         overlay.return_value.__enter__.return_value = source_root
-        native_deploy._preflight_selected_kernel(InstallState(), False, lambda *_: None)
+        with native_deploy._validated_native_source(InstallState(), False, lambda *_: None) as root:
+            assert root == source_root
 
     assert prepare.call_args[1]["verify_dependencies"] is False
     registration.close.assert_called_once_with()

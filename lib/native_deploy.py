@@ -13,6 +13,7 @@ import stat
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager
 from typing import Callable, List, Optional, Set
 
 from bundle_source import BundleOverlay, preflight_selected_bundles
@@ -1309,7 +1310,7 @@ def _log_package_cache(cache, required, log_cb):
     )
 
 
-def _refresh_manual_preflight(state, plan, dry_run=False, log_cb=None):
+def _refresh_manual_preflight(state, plan, source_root, dry_run=False, log_cb=None):
     """Repeat capacity and boot-package checks immediately before manual writes."""
     bundle_bytes = preflight_selected_bundles(selected_modules=state.selected_modules)
     required_sectors = (required_root_mib(bundle_bytes) * 1024 * 1024 +
@@ -1323,12 +1324,12 @@ def _refresh_manual_preflight(state, plan, dry_run=False, log_cb=None):
     # cannot prove the selected bundle contains GRUB, its platform modules, or
     # os-prober, so stage the complete standard target closure before writes.
     required = manual_native_package_requirements(
-        plan.use_efi, root_fstype, alongside=state.placement != "erase_all"
+        plan.use_efi, root_fstype, root=source_root, alongside=state.placement != "erase_all"
     )
     if not state.download_missing_packages:
         raise RuntimeError(_("This manual installation cannot prove its target boot packages without package download before the disk can be modified."))
     if not dry_run:
-        result = preflight_package_download(required)
+        result = preflight_package_download(required, root=source_root)
         if not preflight_ok(result):
             raise RuntimeError(_("Required manual-install boot packages cannot be downloaded before disk modification."))
         try:
@@ -1342,8 +1343,9 @@ def _refresh_manual_preflight(state, plan, dry_run=False, log_cb=None):
     return plan
 
 
-def _preflight_selected_kernel(state, use_efi: bool, log_cb: Callable[[str], None]) -> None:
-    """Validate the selected format-1 layer before any partition mutation."""
+@contextmanager
+def _validated_native_source(state, use_efi: bool, log_cb: Callable[[str], None]):
+    """Validate the kernel and expose the same selected root for package checks."""
     with BundleOverlay(log_cb=log_cb, selected_modules=state.selected_modules) as source_root:
         approved_foreign = {kernel for _userspace, kernel in VERIFIED_NATIVE_MIXED_ARCHITECTURES}
         source_boot = os.path.join(get_live_source_mount(), "minios", "boot")
@@ -1371,6 +1373,7 @@ def _preflight_selected_kernel(state, use_efi: bool, log_cb: Callable[[str], Non
             )
         finally:
             registration.close()
+        yield source_root
 
 
 def _preflight_writable_efi_variables() -> None:
@@ -1539,10 +1542,10 @@ def _run_manual_native_install(state, progress_cb, log_cb, dry_run=False):
     _preflight_efi_payload_contract(plan.use_efi)
     _preflight_manual_new_efi_capacity(plan)
     _preflight_manual_reused_efi(plan)
-    if hasattr(plan, "snapshot"):
-        plan = _refresh_manual_preflight(state, plan, dry_run=dry_run, log_cb=log_cb)
-        state.manual_partition_plan = plan
-    _preflight_selected_kernel(state, plan.use_efi, log_cb)
+    with _validated_native_source(state, plan.use_efi, log_cb) as source_root:
+        if hasattr(plan, "snapshot"):
+            plan = _refresh_manual_preflight(state, plan, source_root, dry_run=dry_run, log_cb=log_cb)
+            state.manual_partition_plan = plan
     success = False
     root_target = workdir = None
     mounted = []
@@ -2203,16 +2206,18 @@ def run_native_install(
     _preflight_reused_efi_variables(plan)
     _preflight_efi_payload_contract(plan.use_efi)
     _preflight_reused_efi_payload(plan)
-    _preflight_selected_kernel(state, plan.use_efi, log_cb)
-
+    with _validated_native_source(state, plan.use_efi, log_cb) as source_root:
+        if not dry_run:
+            multiboot = state.placement != "erase_all"
+            required = manual_native_package_requirements(
+                plan.use_efi, state.filesystem, root=source_root, alongside=multiboot
+            )
+            missing = native_missing_packages(plan.use_efi, state.filesystem, root=source_root, alongside=multiboot)
+            to_download = required if state.download_missing_packages else [p for p in missing if p == "initramfs-tools"]
+            if to_download:
+                package_result = preflight_package_download(to_download, root=source_root)
     if not dry_run:
-        multiboot = state.placement != "erase_all"
-        required = manual_native_package_requirements(
-            plan.use_efi, state.filesystem, alongside=multiboot
-        )
-        missing = native_missing_packages(plan.use_efi, state.filesystem, alongside=multiboot)
         if state.download_missing_packages:
-            package_result = preflight_package_download(required)
             if not preflight_ok(package_result):
                 raise RuntimeError(
                     _("Required boot packages cannot be downloaded. Check the internet connection, APT availability, and free cache space before continuing.")
@@ -2234,7 +2239,6 @@ def run_native_install(
                 )
             mandatory = [package for package in missing if package == "initramfs-tools"]
             if mandatory:
-                package_result = preflight_package_download(mandatory)
                 if not preflight_ok(package_result):
                     raise RuntimeError(
                         _("The mandatory native kernel toolchain cannot be downloaded before disk modification.")

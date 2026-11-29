@@ -27,7 +27,9 @@ PARTITION_RESIZE_TOOLS = {
 
 def package_installed(package: str, root: str = "/") -> bool:
     status_path = os.path.join(root, "var", "lib", "dpkg", "status")
-    if root != "/" and os.path.exists(status_path):
+    if root != "/":
+        if not os.path.exists(status_path):
+            return False
         with open(status_path, "r", encoding="utf-8", errors="ignore") as fh:
             stanza = []
             for line in fh:
@@ -50,7 +52,9 @@ def package_installed(package: str, root: str = "/") -> bool:
 
 def package_installed_or_provided(package: str, root: str = "/") -> bool:
     status_path = os.path.join(root, "var", "lib", "dpkg", "status")
-    if root != "/" and os.path.exists(status_path):
+    if root != "/":
+        if not os.path.exists(status_path):
+            return False
         for stanza in _status_stanzas(status_path):
             if not any(line == "Status: install ok installed" for line in stanza):
                 continue
@@ -317,8 +321,8 @@ def free_space_mib(path: str = "/var/cache/apt/archives") -> int:
     return int(usage.free // (1024 * 1024))
 
 
-def preflight_package_download(packages: Iterable[str], min_space_mib: int = MIN_DOWNLOAD_SPACE_MIB) -> Dict[str, object]:
-    missing = missing_packages(packages)
+def preflight_package_download(packages: Iterable[str], min_space_mib: int = MIN_DOWNLOAD_SPACE_MIB, root: str = "/") -> Dict[str, object]:
+    missing = missing_packages(packages, root=root)
     return {
         "missing": missing,
         "apt_available": shutil.which("apt-get") is not None,
