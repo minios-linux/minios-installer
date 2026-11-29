@@ -2140,6 +2140,11 @@ def _apply_native_settings(target: str, state: InstallState, log_cb: Callable[[s
         )
 
     account = _ensure_native_user(target, state, log_cb, dry_run=dry_run, extra_groups=extra_user_groups)
+    # MiniOS's startx launcher (systemd and SysV) reads this directory
+    # itself, including on installed systems without live-config.
+    if os.path.isfile(os.path.join(target, "usr/bin/start-xorg.sh")):
+        _write_text(os.path.join(target, "etc/live/config.conf.d/99-native-xorg.conf"),
+                    "LIVE_USERNAME=" + shlex.quote(account) + "\n", dry_run=dry_run)
     if user.full_name:
         _chroot(target, ["chfn", "-f", user.full_name, account], log_cb, dry_run=dry_run)
     if user.password:

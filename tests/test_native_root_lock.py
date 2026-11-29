@@ -52,6 +52,17 @@ def test_native_locks_root_when_no_root_password():
     assert any("Locking root" in line for line in logs)
 
 
+def test_native_startx_keeps_selected_account_after_live_cleanup(tmp_path):
+    target = str(tmp_path)
+    _write(os.path.join(target, "usr/bin/start-xorg.sh"))
+    state = InstallState(install_mode="native")
+    state.user_config = UserConfig(username="alice")
+    with patch("native_deploy._target_user_exists", return_value=True), patch("native_deploy._chroot"):
+        _apply_native_settings(target, state, lambda _: None)
+        _cleanup_native_live_packages(target, lambda _: None)
+    assert (tmp_path / "etc/live/config.conf.d/99-native-xorg.conf").read_text() == "LIVE_USERNAME=alice\n"
+
+
 def test_native_sets_root_password_when_provided():
     calls, logs, _svc = _run_apply(
         UserConfig(username="alice", password="secret", root_password="toor", hostname="pc")

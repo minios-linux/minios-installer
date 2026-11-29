@@ -1,3 +1,9 @@
+minios-installer (3.8.2) unstable; urgency=medium
+
+  * Start native X sessions with the account selected during installation.
+
+ -- crims0n <crims0n@minios.dev>  Sun, 29 Nov 2026 22:01:04 +0300
+
 minios-installer (3.8.1) unstable; urgency=medium
 
   * Stage native boot packages from the selected modules before
