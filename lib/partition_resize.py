@@ -104,11 +104,12 @@ def probe_minimum_size_sectors(partition: PartitionInfo, sector_size: int,
 
 
 def plan_shrink(layout: DiskLayout, required_mib: int,
-                output: Callable = _default_output) -> ResizeOperation:
+                output: Callable = _default_output, minimum=None) -> ResizeOperation:
     candidate = select_resize_candidate(layout)
     required_sectors = (required_mib * 1024 * 1024 + layout.logical_sector_size - 1) // layout.logical_sector_size
     new_size = candidate.size_sectors - required_sectors
-    minimum = probe_minimum_size_sectors(candidate, layout.logical_sector_size, output=output)
+    if minimum is None:
+        minimum = probe_minimum_size_sectors(candidate, layout.logical_sector_size, output=output)
     # Minimum-size probes are theoretical. Keep material working space beyond them.
     alignment = max(1, (1024 * 1024) // layout.logical_sector_size)
     safety_mib = 1024 if candidate.fstype.lower() == "ntfs" else 256

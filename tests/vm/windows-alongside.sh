@@ -59,11 +59,22 @@ PY
 minios-deploy install "$disk" "${opts[@]}" --dry-run
 minios-deploy install "$disk" "${opts[@]}" --yes
 if [[ ${1:-} == directory ]]; then
-    # Replace an actual prior MiniOS installation with an owned loader and
-    # existing NVRAM entry, in addition to the initial data-only collision.
+    # Emulate the earlier nested install with its owned EFI wrapper and
+    # existing NVRAM entry, in addition to testing the initial collision.
     order_after_first=$(efibootmgr | sed -n 's/^BootOrder: //p')
+    uuid=$(blkid -s UUID -o value "$win")
     mount -t ntfs-3g -o norecover "$win" "$root"
     printf 'prior installation\n' >"$root/minios/replace-me"
+    mv "$root/minios" "$root/nested-fixture"
+    mkdir "$root/minios"
+    mv "$root/nested-fixture" "$root/minios/system-$uuid"
+    umount "$root"
+    mount "$esp" "$root"
+    {
+        printf 'search --no-floppy --fs-uuid --set=root %s\n' "$uuid"
+        printf 'set prefix=($root)/minios/system-%s/boot/grub\n' "$uuid"
+        printf 'configfile $prefix/grub.cfg\n'
+    } >"$root/EFI/minios/grub.cfg"
     umount "$root"
     minios-deploy install "$disk" "${opts[@]}" --yes
     test "$(efibootmgr | sed -n 's/^BootOrder: //p')" = "$order_after_first"
@@ -87,11 +98,16 @@ if [[ ${1:-} == directory ]]; then
     (cd "$root" && sha256sum -c /tmp/windows-kernel.sha256)
     test ! -e "$root/minios/changes/old"
     test ! -e "$root/minios/replace-me"
-    test -s "$root/minios/system-$(blkid -s UUID -o value "$win")/00-core-amd64.sb"
+    test ! -e "$root/minios/system-$uuid"
+    test -s "$root/minios/00-core-amd64.sb"
     umount "$root"
 fi
 mount -o ro "$esp" "$root"
 (cd "$root" && sha256sum --quiet -c /tmp/windows-efi.sha256 && test -s EFI/minios/bootx64.efi)
+if [[ ${1:-} == directory ]]; then
+    grep -Fq 'set prefix=($root)/minios/boot/grub' "$root/EFI/minios/grub.cfg"
+    ! grep -Fq "system-$uuid" "$root/EFI/minios/grub.cfg"
+fi
 umount "$root"
 sha256sum --quiet -c /tmp/windows-recovery.sha256
 new=$(efibootmgr | sed -nE 's/^Boot([0-9A-Fa-f]{4})\* MiniOS([[:space:]].*)?$/\1/p')

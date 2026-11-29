@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: minios-installer 3.8.3\n"
+"Project-Id-Version: minios-installer 3.9.0\n"
 "Report-Msgid-Bugs-To: support@minios.dev\n"
 "POT-Creation-Date: 2026-11-22 04:11+0300\n"
 "PO-Revision-Date: 2026-11-22 01:14+0000\n"
@@ -3576,3 +3576,25 @@ msgstr "установить;"
 #: share/polkit/org.minios.installer.policy:17
 msgid "Authentication is required to run MiniOS Installer"
 msgstr "Для запуска Установщика MiniOS требуется аутентификация"
+
+#, python-brace-format
+msgid "Checking how much space can be freed on {partition} for installation alongside another system. You can select another disk while this runs."
+msgstr "Проверяем, сколько места можно освободить на {partition} для установки рядом с другой системой. Пока идёт проверка, можно выбрать другой диск."
+
+#, python-brace-format
+msgid "Windows has saved its session on {partition}. MiniOS cannot write to this partition without risking your data. Start Windows, save your work, then hold Shift while choosing Shut down. Once the computer is off, start MiniOS again."
+msgstr "Windows сохранила свой сеанс на разделе {partition}. Запись на этот раздел может повредить данные. Загрузите Windows, сохраните работу и, удерживая Shift, выберите «Завершение работы». Когда компьютер выключится, снова загрузите MiniOS."
+
+#, python-brace-format
+msgid "MiniOS cannot safely write to {partition}. Choose another partition or check this one for errors in Windows."
+msgstr "Запись на раздел {partition} небезопасна. Выберите другой раздел или проверьте этот раздел на ошибки в Windows."
+
+msgid "Install efibootmgr in the live system to check the UEFI boot entries."
+msgstr "Для проверки загрузочных записей UEFI установите пакет efibootmgr в работающей Live-системе."
+
+#, python-brace-format
+msgid "Another process is using {partition}. Wait for it to finish, then retry."
+msgstr "Раздел {partition} занят другой программой. Дождитесь окончания её работы и повторите попытку."
+
+msgid "Checking the selected disk. The installation plan will appear here when the check finishes."
+msgstr "Идёт проверка выбранного диска. Когда она завершится, здесь появится план установки."

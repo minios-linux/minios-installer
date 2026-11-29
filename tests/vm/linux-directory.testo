@@ -54,7 +54,7 @@ test boot_minios: install_directory {
         wait "Standard" timeout 4m
         press LeftCtrl + LeftAlt + T
         wait "live@minios" timeout 1m
-        type "d=/run/initramfs/memory/data; u=$(lsblk -dnro UUID /dev/disk/by-label/PREVLINUX); test -n \"$u\" && grep -Fqw \"from=/minios/system-$u\" /proc/cmdline && test -f \"$d/minios/system-$u/00-core-amd64.sb\" && test ! -e \"$d/qa\" && printf 'QA_%s_OK\\n' MINIOS"
+        type "d=/run/initramfs/memory/data; u=$(sudo -n blkid -s UUID -o value \"$(findmnt -rn -o SOURCE -T \"$d\")\"); test -n \"$u\" && test \"$(tr ' ' '\\n' </proc/cmdline | grep '^bootuuid=')\" = \"bootuuid=$u\" && ! grep -Eq '(^| )from=' /proc/cmdline && test -s \"$d/minios/00-core-amd64.sb\" && test -s \"$d/previous/00-core-amd64.sb\" && test ! -e \"$d/qa\" && printf 'QA_%s_OK\\n' MINIOS"
         press Enter
         wait "QA_MINIOS_OK" timeout 30s
         screenshot "${SHOT_DIR}/minios.png"

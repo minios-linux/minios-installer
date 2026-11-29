@@ -14,7 +14,7 @@ import shutil
 import gettext
 import re
 from typing import Iterable, Optional, Callable, Dict
-from module_selection import normalize_selected_modules, list_live_module_names, is_module_image
+from module_selection import is_module_image, list_live_module_names, live_minios_candidates, normalize_selected_modules
 
 # Set up gettext for localization
 gettext.bindtextdomain('minios-installer', '/usr/share/locale')
@@ -92,42 +92,105 @@ def _digest_file(path):
     return digest.digest()
 
 
-def bind_live_data(root, label, check_only=False, source=None, subdir=None):
+_GRUB_KERNEL = re.compile(rb"(?m)^([ \t]*linux(?:efi|16)?[ \t]+)([^\r\n]*)")
+_GRUB_INITRD = re.compile(rb"(?m)^[ \t]*initrd(?:efi|16)?[ \t]+([^\r\n]*)")
+_GRUB_KERNEL_SEARCH = re.compile(
+    rb"(?m)^([ \t]*)search[ \t]+(?:--set(?:=root)?[ \t]+-f|"
+    rb"--file[ \t]+--set=root)[ \t]+/minios/boot/vmlinuz[^ \t\r\n]*[ \t]*(?=\r?$)")
+_GRUB_ARGUMENT = re.compile(rb"""[ \t]+((?:"[^"\r\n]*"|'[^'\r\n]*'|[^ \t\r\n"';])+|;)""")
+_DYNAMIC_BOOTUUID = (b"$minios_bootuuid_param", b"${minios_bootuuid_param}")
+_LIVE_KERNEL_PATH = re.compile(rb"/minios/boot/vmlinuz[A-Za-z0-9._+-]*")
+_LIVE_INITRD_PATH = re.compile(rb"/minios/boot/initr(?:d|fs)[A-Za-z0-9._+-]*")
+
+
+def _replace_live_kernel_location(command, argument, reject_from):
+    path = command.split(None, 1)[0] if command.strip() else b""
+    if not _LIVE_KERNEL_PATH.fullmatch(path):
+        raise RuntimeError(_("The source has unsupported Live kernel or initrd paths."))
+    rest = command[len(path):]
+    pieces = [path]
+    end = 0
+    for match in _GRUB_ARGUMENT.finditer(rest):
+        if rest[end:match.start()].strip():
+            break
+        token = match.group(1)
+        if token.startswith(b"#"):
+            return b"".join(pieces) + argument + rest[end:]
+        if token == b";" or token.endswith(b"\\"):
+            break
+        token = token.strip(b"""'" """)
+        if reject_from and token.startswith(b"from="):
+            raise RuntimeError(_("The source already specifies a Live data location."))
+        if token not in _DYNAMIC_BOOTUUID and not token.startswith((b"from=", b"bootuuid=")):
+            pieces.append(match.group(0))
+        end = match.end()
+    if rest[end:].strip():
+        raise RuntimeError(_("The source has unsupported Live kernel arguments."))
+    return b"".join(pieces) + argument + rest[end:]
+
+
+def bind_live_data(root, label="", check_only=False, source=None, directory_uuid=None):
     """Pin initrd data discovery as well as GRUB's kernel/config lookup."""
-    if subdir and not re.fullmatch(r"system-[0-9a-fA-F-]+", subdir):
-        raise ValueError(_("Invalid installation directory."))
-    if not subdir and not re.fullmatch(r"MOS[0-9A-F]{8}", label):
-        raise ValueError(_("Invalid Live filesystem label."))
-    command = re.compile(rb"(?m)^([ \t]*linux(?:efi)?[ \t]+/minios/boot/vmlinuz[^\r\n]*)")
-    argument = (b" from=/minios/" + subdir.encode("ascii") if subdir else
-                b" from=/dev/disk/by-label/" + label.encode("ascii") + b"/minios")
+    if directory_uuid is None:
+        if not re.fullmatch(r"MOS[0-9A-F]{8}", label):
+            raise ValueError(_("Invalid Live filesystem label."))
+        argument = b" from=/dev/disk/by-label/" + label.encode("ascii") + b"/minios"
+    else:
+        if not re.fullmatch(r"[0-9a-fA-F-]+", directory_uuid):
+            raise ValueError(_("Unsupported filesystem UUID."))
+        uuid = directory_uuid.encode("ascii")
+        argument = b" bootuuid=" + uuid
     found = False
-    tree = os.path.join(source or os.path.join(root, "minios"), "boot/grub")
+    found_initrd = False
+    boot = os.path.join(source or os.path.join(root, "minios"), "boot")
+    tree = os.path.join(boot, "grub")
+
+    def has_boot_asset(path):
+        file = os.path.join(boot, os.fsdecode(path.rsplit(b"/", 1)[-1]))
+        return os.path.dirname(os.path.realpath(file)) == os.path.realpath(boot) and os.path.isfile(file)
+
     if not os.path.isfile(os.path.join(tree, "grub.cfg")):
         raise RuntimeError(_("The source has no Live GRUB menu."))
-    for directory, _, names in os.walk(tree):
+    for directory, _dirs, names in os.walk(tree):
         for name in names:
             if not name.endswith(".cfg"):
                 continue
             path = os.path.join(directory, name)
             with open(path, "rb") as stream:
                 data = stream.read()
+
             def pin(match):
-                if b" from=" in match.group(1):
-                    raise RuntimeError(_("The source already specifies a Live data location."))
-                return match.group(1) + b" __MINIOS_DIRECTORY_FROM__" if subdir else match.group(1) + argument
-            updated, count = command.subn(pin, data)
-            if subdir:
-                updated = updated.replace(b"/minios/", b"/minios/" + subdir.encode("ascii") + b"/")
-                updated = updated.replace(b" __MINIOS_DIRECTORY_FROM__", argument)
-            if count:
-                found = True
+                prefix, command = match.groups()
+                if directory_uuid is not None:
+                    pinned = _replace_live_kernel_location(command, argument, reject_from=False)
+                    if not has_boot_asset(pinned.split(None, 1)[0]):
+                        raise RuntimeError(_("The source has unsupported Live kernel or initrd paths."))
+                    return prefix + pinned
+                if not command.startswith(b"/minios/boot/vmlinuz"):
+                    return match.group(0)
+                return prefix + _replace_live_kernel_location(command, argument, reject_from=True)
+
+            if directory_uuid is not None:
+                for command in _GRUB_INITRD.findall(data):
+                    # Generated menus load one boot initrd. Do not let GRUB
+                    # load an external image whose capability was not verified.
+                    relative = command.strip().split(b"#", 1)[0].rstrip()
+                    if not _LIVE_INITRD_PATH.fullmatch(relative) or not has_boot_asset(relative):
+                        raise RuntimeError(_("The source has unsupported Live kernel or initrd paths."))
+                    found_initrd = True
+                data_pinned = _GRUB_KERNEL_SEARCH.sub(
+                    lambda match: match.group(1) + b"search --no-floppy --fs-uuid --set=root " + uuid, data)
+                updated, count = _GRUB_KERNEL.subn(pin, data_pinned)
+                found |= bool(count)
+            else:
+                updated = _GRUB_KERNEL.sub(pin, data)
+                found |= updated != data
             if not check_only and updated != data:
                 with open(path, "wb") as stream:
                     stream.write(updated)
                 if _digest_file(path) != hashlib.sha256(updated).digest():
                     raise RuntimeError(_("Live menu verification failed."))
-    if not found:
+    if not found or directory_uuid is not None and not found_initrd:
         raise RuntimeError(_("No supported Live kernel entries were found."))
 
 
@@ -296,85 +359,16 @@ def verify_efi_payload(src: str, dst: str) -> None:
 
 
 def find_minios_source() -> Optional[str]:
-    """
-    Find the MiniOS source directory from common locations.
-    Returns the path if found, None otherwise.
-    """
-    # Check both livekit and dracut initramfs paths
-    candidates = [
-        "/run/initramfs/memory/data/minios",
-        "/run/initramfs/memory/iso/minios",
-        "/lib/live/mount/medium/minios",
-        "/lib/live/mount/iso/minios"
-    ]
-
-    def get_boot_files_from_cmdline():
-        """Extract vmlinuz and initramfs filenames from /proc/cmdline"""
+    """Find the booted source tree with the boot assets needed for installation."""
+    for candidate in live_minios_candidates():
         try:
-            with open('/proc/cmdline', 'r') as f:
-                cmdline = f.read().strip()
-
-            vmlinuz_file = None
-            initramfs_file = None
-
-            # Parse boot parameters (support multiple formats)
-            for param in cmdline.split():
-                # GRUB: BOOT_IMAGE= parameter contains kernel path
-                if param.startswith('BOOT_IMAGE='):
-                    boot_path = param.split('=', 1)[1]
-                    # Extract filename from path like /minios/boot/vmlinuz-version
-                    vmlinuz_file = os.path.basename(boot_path)
-                # SYSLINUX: linux= parameter
-                elif param.startswith('linux='):
-                    boot_path = param.split('=', 1)[1]
-                    vmlinuz_file = os.path.basename(boot_path)
-                # initrd parameter
-                elif param.startswith('initrd='):
-                    initrd_path = param.split('=', 1)[1]
-                    # Extract filename from path like /minios/boot/initrfs-version.img
-                    initramfs_file = os.path.basename(initrd_path)
-
-            # If we found kernel but no initramfs, try to guess initramfs name
-            if vmlinuz_file and not initramfs_file:
-                # Convert vmlinuz-version to initrfs-version.img
-                if vmlinuz_file.startswith('vmlinuz-'):
-                    version = vmlinuz_file[8:]  # Remove 'vmlinuz-' prefix
-                    initramfs_file = f'initrfs-{version}.img'
-                elif vmlinuz_file.startswith('vmlinuz'):
-                    # Handle generic vmlinuz case
-                    initramfs_file = 'initrd.img'
-
-            return vmlinuz_file, initramfs_file
-        except (IOError, OSError):
-            return None, None
-
-    for candidate in candidates:
-        if os.path.isdir(candidate):
             boot_dir = os.path.join(candidate, "boot")
-            if os.path.isdir(boot_dir):
-                try:
-                    boot_files = os.listdir(boot_dir)
-
-                    # First check for generic vmlinuz and initramfs files
-                    if "vmlinuz" in boot_files:
-                        return candidate
-
-                    # If no generic files, check for files matching the currently loaded kernel from /proc/cmdline
-                    cmdline_vmlinuz, cmdline_initramfs = get_boot_files_from_cmdline()
-                    if (cmdline_vmlinuz and cmdline_vmlinuz in boot_files and
-                        cmdline_initramfs and cmdline_initramfs in boot_files):
-                        return candidate
-
-                    # Fallback: if cmdline parsing failed, look for any versioned kernel files
-                    # This handles cases where we're not running from MiniOS live environment
-                    has_vmlinuz = any(f.startswith("vmlinuz") for f in boot_files)
-                    has_initramfs = any(f.startswith("initrfs") or f.startswith("initrd") for f in boot_files)
-                    if has_vmlinuz and has_initramfs:
-                        return candidate
-
-                except (OSError, PermissionError):
-                    continue
-
+            boot_files = [name for name in os.listdir(boot_dir) if os.path.isfile(os.path.join(boot_dir, name))]
+        except OSError:
+            continue
+        if (any(name.startswith("vmlinuz") for name in boot_files) and
+                any(name.startswith(("initrfs", "initrd")) for name in boot_files)):
+            return candidate
     return None
 
 

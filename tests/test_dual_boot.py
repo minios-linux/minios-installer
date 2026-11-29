@@ -83,7 +83,8 @@ def test_live_data_location_changes_only_kernel_commands(tmp_path):
     directory.mkdir(parents=True)
     menu = directory / "main.cfg"
     (directory / "grub.cfg").write_text("source $prefix/main.cfg\n")
-    menu.write_bytes(b"  linux /minios/boot/vmlinuz-1 boot=live\r\n  initrd /minios/boot/initrfs.img\r\n")
+    menu.write_bytes(b"  linux /minios/boot/vmlinuz-1 boot=live $minios_bootuuid_param bootuuid=$bootuuid\r\n"
+                     b"  initrd /minios/boot/initrfs.img\r\n")
     bind_live_data(str(tmp_path), "MOS01234567")
     assert menu.read_bytes() == (b"  linux /minios/boot/vmlinuz-1 boot=live from=/dev/disk/by-label/MOS01234567/minios\r\n"
                                  b"  initrd /minios/boot/initrfs.img\r\n")

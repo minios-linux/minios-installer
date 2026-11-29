@@ -309,6 +309,7 @@ def test_disk_refresh_shows_only_empty_state_when_no_disks_are_available():
         state=SimpleNamespace(
             target_device='/dev/sdz', target_device_identity={'path': '/dev/sdz'}),
         disk_list=disk_list,
+        _disk_selection_handler=1,
         disk_rows={'/dev/sdz': Mock()},
         partition_state_stack=Mock(),
         next_button=Mock(),

@@ -79,7 +79,16 @@ def mounted(path, fs, write=False, private_parent=None):
         raise RuntimeError(_("The selected partition must be unmounted."))
     options = ["rw" if write else "ro", "nodev", "nosuid", "noexec"]
     if fs == "ntfs":
-        subprocess.run(["ntfs-3g.probe", "--readwrite", path], check=True)
+        try:
+            subprocess.run(["ntfs-3g.probe", "--readwrite", path], check=True)
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode == 14:
+                message = _("Windows has saved its session on {partition}. MiniOS cannot write to this partition without risking your data. Start Windows, save your work, then hold Shift while choosing Shut down. Once the computer is off, start MiniOS again.")
+            elif exc.returncode == 18:
+                message = _("Another process is using {partition}. Wait for it to finish, then retry.")
+            else:
+                message = _("MiniOS cannot safely write to {partition}. Choose another partition or check this one for errors in Windows.")
+            raise RuntimeError(message.format(partition=path)) from exc
         fs = "ntfs-3g"
         options.extend(["norecover", "windows_names"])
     elif not write and fs in ("ext3", "ext4"):

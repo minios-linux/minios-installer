@@ -11,7 +11,7 @@ import tempfile
 from typing import Callable, Optional
 
 from bootloader_utils import install_bootloader
-from copy_utils import copy_efi_files, copy_minios_files, efi_payload_bytes, find_minios_source, verify_efi_payload
+from copy_utils import bind_live_data, copy_efi_files, copy_minios_files, efi_payload_bytes, find_minios_source, verify_efi_payload
 from disk_utils import resolve_install_device
 from install_state import InstallCanceled, InstallState
 from session_storage import (create_live_session, preflight_session_storage,
@@ -32,6 +32,8 @@ _ = gettext.gettext
 
 INITRD_CRYPTO_MARKER = "/run/initramfs/etc/minios-initramfs-crypt"
 INITRD_DYNBLK_MARKER = "/run/initramfs/etc/minios-initramfs-dynblk"
+BOOTUUID_MARKER_NAME = "minios-initramfs-bootuuid"
+BOOTUUID_CAPABILITY = b"bootuuid-v1"
 LUKS_LAYER_CAPABILITY = "luks-layer-v1"
 DYNBLK_COMPRESSION_CODECS = (
     "none", "lz4", "lz4hc", "lzo", "lzo-rle", "zstd", "deflate", "842",
@@ -341,6 +343,21 @@ def source_supports_dynblk_persistence(source: str) -> bool:
     return True
 
 
+def require_directory_boot_source(source: str) -> None:
+    """Refuse images which could ignore bootuuid and start from another disk."""
+    if not source:
+        raise RuntimeError(_("Cannot find MiniOS image."))
+    initrds = _source_initrd_paths(source)
+    for initrd in initrds:
+        content = _source_marker_content(initrd, BOOTUUID_MARKER_NAME)
+        if content is None or BOOTUUID_CAPABILITY not in content.splitlines():
+            break
+    else:
+        if initrds:
+            return
+    raise RuntimeError(_("Directory installation requires a MiniOS image whose initrds support bootuuid. Select a newer MiniOS ISO."))
+
+
 def _validate_persistence_settings(state: InstallState, source: str) -> None:
     mode = state.persistence_mode
     encryption = state.persistence_encryption
@@ -419,11 +436,13 @@ def run_live_install(
     src = iso.source if iso else find_minios_source()
     if not src:
         raise RuntimeError(_("Cannot find MiniOS image."))
+    directory = state.placement == "directory"
+    if directory:
+        require_directory_boot_source(src)
     _validate_persistence_settings(state, src)
     session_command = preflight_session_storage(state, require_password=not dry_run)
     layout = scan_disk(state.target_device)
     # Recheck the approved operation, never substitute a different destination.
-    directory = state.placement == "directory"
     directory_opts = dict(directory_partuuid=state.directory_partuuid, replace_directory=state.replace_directory) if directory else {}
     plan = build_plan(layout, state.placement, state.filesystem, install_mode=state.install_mode, swap_size_mib=0, boot_layout=state.boot_layout, alongside_size_mib=state.alongside_size_mib, required_root_mib=state.required_root_mib, **directory_opts)
     if not directory and any(part.role == "esp" for part in plan.partitions):
@@ -434,16 +453,14 @@ def run_live_install(
     plan.prepare_boot(state.install_mode)
     plan.bind_source(iso, state.selected_modules)
     plan.require_approved(state.partition_plan)
-    subdir = "system-" + plan.directory_uuid if directory else None
     owned_wrapper = None
     if directory:
         if plan.root_partition().fstype in ("ntfs", "vfat") and state.persistence_mode == "native":
             raise RuntimeError(_("Native session storage needs a POSIX filesystem."))
-        from copy_utils import bind_live_data
-        bind_live_data(os.path.dirname(src), "", check_only=True, source=src, subdir=subdir)
+        bind_live_data("", check_only=True, source=src, directory_uuid=plan.directory_uuid)
         if plan.previous_directory:
-            from native_deploy import _grub_wrapper
-            owned_wrapper = _grub_wrapper(plan.directory_uuid, "/minios/{}/boot/grub".format(subdir))
+            from native_deploy import _directory_grub_wrappers
+            owned_wrapper = _directory_grub_wrappers(plan.directory_uuid)
     if iso and not plan.use_gpt and plan.boot_action != "existing_grub":
         from bootloader_utils import detect_bootloader_type
         if detect_bootloader_type(src) != "grub-only" and not shutil.which("extlinux"):
@@ -451,10 +468,14 @@ def run_live_install(
     if plan.reuse_esp:
         from native_deploy import _preflight_efi_payload_contract, _preflight_reused_efi_payload_path
         medium = os.path.dirname(src)
-        _preflight_efi_payload_contract(True, medium)
-        _preflight_reused_efi_payload_path(plan.esp_path, medium, owned_wrapper=owned_wrapper)
+        # Portable installs may be booted from a custom from= directory.
+        # The EFI payload inside that tree is the one copied from its ISO.
+        efi_tree = os.path.join(src, "boot", "EFI")
+        if not os.path.isdir(efi_tree):
+            efi_tree = os.path.join(medium, "EFI")
+        _preflight_efi_payload_contract(True, medium, live_tree=src, efi_tree=efi_tree)
+        _preflight_reused_efi_payload_path(plan.esp_path, medium, owned_wrapper=owned_wrapper, efi_tree=efi_tree)
     if plan.live_label:
-        from copy_utils import bind_live_data
         bind_live_data(os.path.dirname(src), plan.live_label, check_only=True, source=src)
     state.partition_plan = plan
 
@@ -530,15 +551,19 @@ def run_live_install(
             config_hooks=network_hooks,
         )
         _raise_if_canceled(state)
-        if plan.live_label or directory:
-            from copy_utils import bind_live_data
-            bind_live_data(root_mount, plan.live_label, subdir=subdir)
+        if directory:
+            require_directory_boot_source(os.path.join(root_mount, "minios"))
+            bind_live_data(root_mount, directory_uuid=plan.directory_uuid)
+        elif plan.live_label:
+            bind_live_data(root_mount, plan.live_label)
         create_live_session(state, root_mount, progress_cb, log_cb,
                              command=session_command, **({"staging_mount": os.path.dirname(root_mount)} if directory else {}))
         _raise_if_canceled(state)
         if directory:
-            os.mkdir(os.path.join(root_mount, "new"))
-            os.rename(os.path.join(root_mount, "minios"), os.path.join(root_mount, "new", subdir))
+            from native_deploy import _unique_fs_uuid
+            if _unique_fs_uuid(root_part) != plan.directory_uuid:
+                raise RuntimeError(_("The selected data partition changed."))
+            os.rename(os.path.join(root_mount, "minios"), os.path.join(root_mount, "new"))
             publish_directory()
             # This is the last cancellation point before boot activation. Once
             # the bootloader references the new data, restoring the old data
@@ -549,19 +574,20 @@ def run_live_install(
             from grub_hook import publish
             from native_deploy import _unique_fs_uuid
             commit_option = {"on_published": commit_directory} if directory else {}
+            root_uuid = plan.directory_uuid if directory else _unique_fs_uuid(root_part)
             if directory and os.path.realpath(root_part) == os.path.realpath(plan.grub_hook[0]):
-                publish(plan, _unique_fs_uuid(root_part), mounted_root=os.path.dirname(root_mount),
-                        **commit_option)
+                publish(plan, root_uuid, mounted_root=os.path.dirname(root_mount),
+                         **commit_option)
             else:
-                publish(plan, _unique_fs_uuid(root_part), **commit_option)
+                publish(plan, root_uuid, **commit_option)
         elif plan.reuse_esp:
             from native_deploy import (_publish_native_efi, _install_native_efi_boot_entry,
-                                       _grub_wrapper, _unique_fs_uuid)
+                                       _directory_grub_wrappers, _grub_wrapper, _unique_fs_uuid)
             if not esp_mount or not esp_part:
                 raise RuntimeError(_("The approved EFI system partition is not mounted."))
-            wrapper = _grub_wrapper(_unique_fs_uuid(root_part),
-                                    "/minios/{}/boot/grub".format(subdir) if directory else "/minios/boot/grub")
-            _publish_native_efi(os.path.join(medium, "EFI"), os.path.join(esp_mount, "EFI"), wrapper,
+            wrapper = (_directory_grub_wrappers(plan.directory_uuid)[0] if directory else
+                       _grub_wrapper(_unique_fs_uuid(root_part), "/minios/boot/grub"))
+            _publish_native_efi(efi_tree, os.path.join(esp_mount, "EFI"), wrapper,
                                 lambda: _install_native_efi_boot_entry("/", state.target_device, esp_part,
                                                                       log_cb, plan.firmware_order),
                                 reuse_esp=True, require_empty=not owned_wrapper, owned_wrapper=owned_wrapper,

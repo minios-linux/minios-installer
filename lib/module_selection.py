@@ -3,6 +3,8 @@
 
 import os
 import re
+import stat
+import subprocess
 from typing import Iterable, List, Optional
 
 
@@ -12,9 +14,135 @@ LIVE_MINIOS_CANDIDATES = (
     "/lib/live/mount/medium/minios",
     "/lib/live/mount/iso/minios",
 )
+INITRAMFS_ROOT = "/run/initramfs"
+LIVE_DATA_HELPER = "/usr/bin/minios-data-path"
+LIVE_DATA_SCOPES = ("data", "iso", "toram")
+LEGACY_FROM_LOGS = ("var/log/from.log", "log/from.log")
 DEFAULT_BUNDLES_DIR = "/run/initramfs/memory/bundles"
 MIB = 1024 * 1024
 INSTALL_SPACE_PERCENT = 125
+
+
+def _single_path_line(data):
+    if len(data) > 4096:
+        return ""
+    value = os.fsdecode(data)
+    value = value[:-1] if value.endswith("\n") else value
+    return value if value and not any(ord(char) < 32 or ord(char) == 127 for char in value) else ""
+
+
+def _within(path, scope):
+    return path == scope or path.startswith(scope + "/")
+
+
+def _initramfs_path_record(path, runtime):
+    """Return the single trusted line, or an empty string for a bad record."""
+    parent, name = os.path.split(path)
+    parent = os.path.realpath(parent)
+    if not _within(parent, runtime):
+        return ""
+    try:
+        fd = os.open(os.path.join(parent, name), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return ""
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            return ""
+        return _single_path_line(os.read(fd, 4097))
+    except OSError:
+        return ""
+    finally:
+        os.close(fd)
+
+
+def _canonical_tree(path, scope):
+    canonical = os.path.realpath(path)
+    if not _within(canonical, scope):
+        raise ValueError("MiniOS source escapes its initramfs scope")
+    if not _single_path_line(os.fsencode(canonical)):
+        raise ValueError("Invalid MiniOS source path")
+    try:
+        mode = os.stat(canonical).st_mode
+    except FileNotFoundError:
+        return ()
+    if not stat.S_ISDIR(mode):
+        raise ValueError("MiniOS source is not a directory")
+    return (canonical,)
+
+
+def _recorded_source(value, memory):
+    if not value.startswith("/") or ".." in value.split("/"):
+        return ()
+    path = os.path.normpath(value)
+    for name in LIVE_DATA_SCOPES:
+        scope = os.path.join(memory, name)
+        if _within(path, scope):
+            return _canonical_tree(path, scope)
+    return ()
+
+
+def _conventional_live_trees(runtime, memory):
+    candidates = []
+    for path in LIVE_MINIOS_CANDIDATES:
+        if _within(path, INITRAMFS_ROOT):
+            candidate = os.path.join(runtime, os.path.relpath(path, INITRAMFS_ROOT))
+            candidates.extend(_recorded_source(candidate, memory))
+        else:
+            candidates.append(path)
+    return tuple(candidates)
+
+
+def _legacy_live_tree(runtime, memory):
+    """Compatibility for same-host installer upgrades without minios-tools."""
+    legacy_paths = set()
+    for log in LEGACY_FROM_LOGS:
+        legacy = _initramfs_path_record(os.path.join(runtime, log), runtime)
+        if legacy is None:
+            continue
+        if legacy == "../iso/minios":
+            scope = os.path.join(memory, "iso")
+            path = os.path.join(scope, "minios")
+        else:
+            if not legacy or ".." in legacy.split("/"):
+                return ()
+            scope = os.path.join(memory, "data")
+            path = os.path.normpath(os.path.join(scope, legacy.lstrip("/")))
+        legacy_paths.add((path, scope))
+    if len(legacy_paths) > 1:
+        return ()
+    legacy_tree = _canonical_tree(*next(iter(legacy_paths))) if legacy_paths else ()
+    toram = os.path.join(memory, "toram")
+    ram_tree = _canonical_tree(toram, toram)
+    if ram_tree or legacy_paths:
+        return ram_tree or legacy_tree
+    return _conventional_live_trees(runtime, memory)
+
+
+def live_minios_candidates():
+    """Discover the tree selected at boot, without deriving it from cmdline."""
+    runtime = os.path.realpath(INITRAMFS_ROOT)
+    memory = os.path.join(runtime, "memory")
+    recorded = _initramfs_path_record(os.path.join(runtime, "minios-data-path"), runtime)
+    try:
+        expected = _recorded_source(recorded, memory) if recorded is not None else ()
+        if recorded is not None and not expected:
+            return ()
+        if not os.path.lexists(LIVE_DATA_HELPER):
+            return expected if recorded is not None else _legacy_live_tree(runtime, memory)
+        result = subprocess.run([LIVE_DATA_HELPER], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                timeout=5, check=False)
+        if result.returncode == 0:
+            source = _recorded_source(_single_path_line(result.stdout), memory)
+            return source if recorded is None or source == expected else ()
+        if result.returncode == 1 and recorded is None:
+            return _conventional_live_trees(runtime, memory)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    # A broken or contradictory record is not permission to use another tree.
+    return ()
 
 
 def module_basename(path: str) -> str:
@@ -52,7 +180,7 @@ def module_image_paths(source: str) -> dict:
 
 
 def list_live_module_names(minios_source: Optional[str] = None) -> List[str]:
-    candidates = [minios_source] if minios_source else list(LIVE_MINIOS_CANDIDATES)
+    candidates = [minios_source] if minios_source else live_minios_candidates()
     for base in candidates:
         if not base or not os.path.isdir(base):
             continue
@@ -83,7 +211,7 @@ def module_size_bytes(
 ) -> Optional[int]:
     """Return storage used by a live image or expanded native module data."""
     if install_mode == "live":
-        candidates = [minios_source] if minios_source else list(LIVE_MINIOS_CANDIDATES)
+        candidates = [minios_source] if minios_source else live_minios_candidates()
         for base in candidates:
             path = module_image_paths(base).get(module_basename(name), "") if base else ""
             if os.path.isfile(path):
@@ -123,7 +251,7 @@ def payload_size_bytes(selected_modules: Iterable[str], install_mode: str = "liv
     if install_mode != "live":
         sizes = calculate_module_sizes(selected, install_mode=install_mode)
         return selected_modules_size_bytes(selected, sizes)
-    for source in ([minios_source] if minios_source else LIVE_MINIOS_CANDIDATES):
+    for source in ([minios_source] if minios_source else live_minios_candidates()):
         if not os.path.isdir(source):
             continue
         total = 0
@@ -172,7 +300,7 @@ def system_module_names(module_names: List[str], minios_source: Optional[str] = 
     Without a media inventory, retain the historical bundle-only behavior;
     filenames alone cannot identify where a module came from.
     """
-    candidates = [minios_source] if minios_source else LIVE_MINIOS_CANDIDATES
+    candidates = [minios_source] if minios_source else live_minios_candidates()
     for source in candidates:
         if not source:
             continue

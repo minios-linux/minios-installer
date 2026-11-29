@@ -28,7 +28,10 @@ to preview commands without making changes.
 Install Live in /minios on the selected existing data partition. The device
 argument still identifies its parent disk. Preserve its partition table,
 filesystem, label and all files outside the MiniOS installation. A boot menu
-entry or EFI files are added separately as shown in the plan.
+entry or EFI files are added separately as shown in the plan. The installed
+kernel entries identify the filesystem by UUID (bootuuid=), not by device
+name or label. All source initrds must support bootuuid; if they do not, use
+a newer MiniOS ISO.
 .TP
 .B --replace-directory
 With directory placement, explicitly permit complete deletion and replacement

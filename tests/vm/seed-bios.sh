@@ -77,11 +77,29 @@ minios-deploy install "$disk" "${opts[@]}" --dry-run
 echo "Running installation"
 minios-deploy install "$disk" "${opts[@]}" --yes
 if [[ ${1:-} == directory ]]; then
+    # Convert the first installation into the earlier nested layout and
+    # exact legacy boot entry, then exercise full replacement.
+    mount "$part" "$root"
+    mv "$root/minios" "$root/nested-fixture"
+    mkdir "$root/minios"
+    mv "$root/nested-fixture" "$root/minios/system-$fs_uuid"
+    {
+        printf "\nmenuentry 'MiniOS Live' --id minios-%s {\n" "$fs_uuid"
+        printf 'search --no-floppy --fs-uuid --set=root %s\n' "$fs_uuid"
+        printf 'set prefix=($root)/minios/system-%s/boot/grub\n' "$fs_uuid"
+        printf 'configfile $prefix/grub.cfg\n}\n'
+    } >"$root/boot/grub/custom.cfg"
+    umount "$root"
+    minios-deploy install "$disk" "${opts[@]}" --replace-directory --yes
+
     sfdisk --dump "$disk" | cmp - /tmp/orig-layout
     test "$(blkid -s UUID -o value "$part")" = "$fs_uuid"
     test "$(blkid -s LABEL -o value "$part")" = PREVLINUX
     mount -o ro "$part" "$root"
-    test -s "$root/minios/system-$fs_uuid/00-core-amd64.sb"
+    test -s "$root/minios/00-core-amd64.sb"
+    test ! -e "$root/minios/system-$fs_uuid"
+    grep -Fq 'set prefix=($root)/minios/boot/grub' "$root/boot/grub/custom.cfg"
+    ! grep -Fq "system-$fs_uuid" "$root/boot/grub/custom.cfg"
     test -s "$root/previous/00-core-amd64.sb"
     grep -Fxq 'keep existing ext4 data' "$root/Documents/keep.txt"
     umount "$root"

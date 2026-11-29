@@ -3,6 +3,7 @@ import contextlib
 import gettext
 import hashlib
 import os
+import re
 import stat
 import struct
 import subprocess
@@ -100,7 +101,7 @@ def inspect(plan):
 
 
 def publish(plan, uuid, mounted_root=None, on_published=None):
-    from native_deploy import _blkid_value, _grub_wrapper
+    from native_deploy import _blkid_value, _directory_grub_wrappers, _grub_wrapper
     part, identity, first = plan.grub_hook[:3]
     if _blkid_value(part, "PARTUUID") != identity:
         raise RuntimeError(_("The GRUB partition changed after confirmation."))
@@ -110,11 +111,26 @@ def publish(plan, uuid, mounted_root=None, on_published=None):
             raise RuntimeError(_("Existing boot configuration changed. The GRUB menu was not replaced."))
         original = _read(root, "boot/grub/custom.cfg", optional=True)
         live = plan.install_mode == "live"
-        entry = ("\nmenuentry '{0}' --id minios-{1} {{\n{2}}}\n".format(
-            "MiniOS Live" if live else "MiniOS", uuid,
-            _grub_wrapper(uuid, "/minios/system-{}/boot/grub".format(uuid) if plan.directory_partuuid
-                          else "/minios/boot/grub" if live else "/boot/grub"))).encode("ascii")
-        if entry in original:
+        def menuentry(wrapper):
+            return ("\nmenuentry '{0}' --id minios-{1} {{\n{2}}}\n".format(
+                "MiniOS Live" if live else "MiniOS", uuid, wrapper)).encode("ascii")
+
+        if live and plan.directory_partuuid:
+            wrapper, flat, nested = _directory_grub_wrappers(uuid)
+            entry = menuentry(wrapper)
+            # Replace only exact entries written by earlier installer versions.
+            # Keep unrelated user content and the position of the first owned entry.
+            owned = re.compile(b"|".join(re.escape(menuentry(item)) for item in (wrapper, flat, nested)))
+            matches = list(owned.finditer(original))
+            if matches:
+                first = matches[0]
+                updated = original[:first.start()] + entry + owned.sub(b"", original[first.end():])
+            else:
+                updated = original + entry
+        else:
+            entry = menuentry(_grub_wrapper(uuid, "/minios/boot/grub" if live else "/boot/grub"))
+            updated = original if entry in original else original + entry
+        if updated == original:
             if on_published:
                 on_published()
             return
@@ -122,7 +138,7 @@ def publish(plan, uuid, mounted_root=None, on_published=None):
         fd, staged = tempfile.mkstemp(prefix=".minios-", dir=os.path.dirname(path))
         try:
             with os.fdopen(fd, "wb") as stream:
-                stream.write(original + entry)
+                stream.write(updated)
                 os.fchmod(stream.fileno(), os.stat(path).st_mode & 0o777 if os.path.exists(path) else 0o644)
                 stream.flush()
                 os.fsync(stream.fileno())

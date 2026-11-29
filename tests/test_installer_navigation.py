@@ -106,6 +106,25 @@ def test_install_running_blocks_all_sidebar_navigation():
     assert not can_navigate_to_viewed_step(0, 2, {0, 1, 2}, install_running=True)
 
 
+def test_sidebar_cannot_restart_install_after_returning_to_review():
+    steps = [("summary", "Summary"), ("install", "Install")]
+    window = SimpleNamespace(STEPS=steps, current_step=0, viewed_steps={0, 1}, install_running=False)
+    assert not InstallerWindow._sidebar_step_available(window, 1)
+
+
+def test_partition_navigation_after_switching_from_pending_alongside_to_directory():
+    window = SimpleNamespace(state=InstallState(target_device="/dev/sda", placement="alongside_os"),
+                             STEPS=[("partitioning", "")], current_step=0, next_button=Mock(),
+                             alongside_placement_radio=Mock(get_sensitive=lambda: False),
+                             _persistence_validation_message=lambda: "")
+    InstallerWindow._update_persistence_validation(window)
+    window.next_button.set_sensitive.assert_called_with(False)
+    window.state.placement = "directory"
+    window.state.directory_partuuid = "abc"
+    InstallerWindow._update_persistence_validation(window)
+    window.next_button.set_sensitive.assert_called_with(True)
+
+
 def test_backend_command_records_request_without_passwords():
     state = InstallState(
         install_mode="native",

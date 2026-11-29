@@ -1039,6 +1039,22 @@ class TestMiniOSDeploy:
         with patch('native_deploy.get_live_source_mount', return_value=str(source)):
             native_deploy._preflight_efi_payload_contract(True)
 
+    def test_efi_payload_contract_accepts_boot_assets_in_custom_live_tree(self, tmp_path):
+        import native_deploy
+
+        source = tmp_path / 'source'
+        boot = source / 'EFI/boot'
+        boot.mkdir(parents=True)
+        for name in ('bootx64.efi', 'grubx64.efi', 'bootia32.efi', 'grubia32.efi'):
+            (boot / name).write_bytes(name.encode('ascii'))
+        write_efi_manifest(source)
+        custom = source / 'custom-live-root'
+        (source / 'minios').rename(custom)
+        efi = custom / 'boot/EFI'
+        boot.parent.rename(efi)
+
+        native_deploy._preflight_efi_payload_contract(True, str(source), live_tree=str(custom), efi_tree=str(efi))
+
     def test_efi_payload_contract_rejects_non_bookworm_ia32(self, tmp_path):
         import native_deploy
 

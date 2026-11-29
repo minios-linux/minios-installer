@@ -10,13 +10,14 @@ import re
 import sys
 import subprocess
 
+from copy_utils import bind_live_data, find_minios_source
 from disk_utils import ensure_safe_target_device, get_device_identity
 from disk_utils import find_available_disks, native_install_supported
 from session_storage import (session_creation_available, validate_persistence_password,
                              runtime_dynblk_max_size_mib, persistence_initial_mib)
 from install_state import InstallState, UserConfig
 from live_deploy import (
-    DYNBLK_COMPRESSION_CODECS, run_live_install,
+    DYNBLK_COMPRESSION_CODECS, require_directory_boot_source, run_live_install,
     runtime_dynblk_compression_codecs, runtime_supports_dynblk_persistence,
     runtime_supports_luks_persistence, runtime_supports_vmdk_persistence,
 )
@@ -264,11 +265,16 @@ def cmd_list_disks(args):
 
 def cmd_plan(args):
     _validate_cli_inputs(args)
+    iso = getattr(args, "live_iso", None)
+    source = iso.source if iso else None
+    if args.placement == "directory":
+        source = source or find_minios_source()
+        require_directory_boot_source(source)
     layout = scan_disk(ensure_safe_target_device(args.device))
     install_mode = getattr(args, "mode", "live") or "live"
     _selected, root_mib = _module_space_requirement(
         install_mode, getattr(args, "modules", ""), _persistence_space_requirement(args),
-        args.live_iso.source if getattr(args, "live_iso", None) else None,
+        source,
     )
     plan = build_plan(
         layout,
@@ -282,8 +288,10 @@ def cmd_plan(args):
         **(dict(directory_partuuid=args.data_partuuid, replace_directory=args.replace_directory)
            if args.placement == "directory" else {})
     )
+    if args.placement == "directory":
+        bind_live_data("", check_only=True, source=source, directory_uuid=plan.directory_uuid)
     plan.prepare_boot(install_mode)
-    plan.bind_source(getattr(args, "live_iso", None), _selected)
+    plan.bind_source(iso, _selected)
     if args.json:
         print(json.dumps(_plan_dict(plan), indent=2))
         return 0

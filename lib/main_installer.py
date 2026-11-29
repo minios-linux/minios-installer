@@ -63,7 +63,7 @@ from partition_geometry import (erase_swap_limits, resize_boundary_x,
                                 resize_size_at_x, trailing_swap_boundary_x,
                                 trailing_swap_size_at_x)
 from partition_planner import _use_efi_for_layout, build_plan
-from partition_resize import NoResizeCandidateError, select_resize_candidate
+from partition_resize import NoResizeCandidateError, probe_minimum_size_sectors, select_resize_candidate
 from partition_scanner import scan_disk
 from user_config_writer import load_config_values
 from minios_security.capabilities import load_capabilities, support_class
@@ -991,6 +991,10 @@ def install_phase_for_percent(percent):
     return _("Finishing")
 
 
+class ResizeProbePending(Exception):
+    """The preview will be updated when the filesystem probe finishes."""
+
+
 class InstallerWindow(Gtk.ApplicationWindow):
     # Mode early so Users can adapt (live defaults vs required native account).
     STEPS = [
@@ -1017,6 +1021,10 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self._apply_window_size_limits()
 
         self.state = InstallState(boot_config_type=self._get_default_boot_config())
+        self._resize_probes = {}
+        # UDisks can invalidate cached measurements while a worker still
+        # holds the device. Keep live workers separate from cached results.
+        self._active_resize_probes = {}
         self.native_install_available = native_install_supported()
         if not self.native_install_available:
             self.state.set_install_mode("live")
@@ -1343,6 +1351,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
         return True
 
     def _on_destroy(self, *_args):
+        self._active_resize_probes.clear()
+        self._resize_probes.clear()
         stop_disk_monitoring(self._refresh_disks_idle)
         if self.state.live_iso:
             self.state.live_iso.close()
@@ -1361,6 +1371,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
         return ""
 
     def _refresh_disks_idle(self):
+        # Media, mount state or filesystem contents may have changed.
+        self._resize_probes.clear()
         GLib.idle_add(self._refresh_disks)
 
     def _build_sidebar(self):
@@ -1386,9 +1398,15 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self._update_sidebar()
 
     def _on_sidebar_step_clicked(self, _button, step):
-        if not can_navigate_to_viewed_step(step, self.current_step, self.viewed_steps, self.install_running):
+        if not self._sidebar_step_available(step):
             return
         self._show_step(step)
+
+    def _sidebar_step_available(self, step):
+        # Re-entering Install after a failed run would bypass the reviewed
+        # plan, probe wait and confirmation controls in the summary footer.
+        return (self.STEPS[step][0] != "install" and
+                can_navigate_to_viewed_step(step, self.current_step, self.viewed_steps, self.install_running))
 
     def _update_sidebar(self):
         for idx, (button, marker, text) in enumerate(self.step_rows):
@@ -1397,9 +1415,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
                 ctx.remove_class(cls)
             label = self.STEPS[idx][1]
             viewed = idx in self.viewed_steps
-            button.set_sensitive(
-                can_navigate_to_viewed_step(idx, self.current_step, self.viewed_steps, self.install_running)
-            )
+            button.set_sensitive(self._sidebar_step_available(idx))
             if idx == self.current_step:
                 ctx.add_class("sidebar-step-active")
                 marker.set_text("●")
@@ -3000,10 +3016,17 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self.partition_state_stack.add_named(partition_controls, "disk-controls")
 
         self.disk_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
-        self.disk_list.connect("row-selected", self._on_disk_selected)
+        self._disk_selection_handler = self.disk_list.connect("row-selected", self._on_disk_selected)
         self.disk_list.set_hexpand(True)
         # Prefer natural list height; outer content_scroll handles overflow.
         partition_controls.pack_start(self.disk_list, False, False, 0)
+        self.resize_probe_banner = StatusBanner()
+        self.resize_probe_spinner = Gtk.Spinner()
+        self.resize_probe_banner.pack_end(self.resize_probe_spinner, False, False, 0)
+        self.resize_probe_banner.show_all()
+        self.resize_probe_banner.set_no_show_all(True)
+        self.resize_probe_banner.hide()
+        partition_controls.pack_start(self.resize_probe_banner, False, False, 0)
 
         # Bar + color legend in one card. DrawingArea paints stable proportions
         # (widget boxes + size-request fought the layout on re-select).
@@ -3076,6 +3099,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self.directory_replace.set_active(False)
             self.directory_replace.set_sensitive(self.state.placement == "directory" and
                                                  self.state.directory_partuuid in self.directory_replaceable)
+            if self.state.placement == "directory":
+                self._update_partition_preview()
+                self._update_persistence_validation()
         self.directory_targets.connect("changed", select_partition)
         self.directory_replace.connect("toggled", lambda button: setattr(self.state, "replace_directory", button.get_active()))
         erase_radio.set_active(self.state.placement not in (PLACEMENT_FREE_SPACE, PLACEMENT_ALONGSIDE_OS, "manual", "directory"))
@@ -3560,7 +3586,16 @@ class InstallerWindow(Gtk.ApplicationWindow):
         step = getattr(self, "current_step", -1)
         if 0 <= step < len(self.STEPS) and self.STEPS[step][0] == "partitioning":
             if hasattr(self, "next_button"):
-                self.next_button.set_sensitive(bool(self.state.target_device) and not message)
+                radio_name = {PLACEMENT_ALONGSIDE_OS: "alongside_placement_radio",
+                              PLACEMENT_FREE_SPACE: "free_placement_radio",
+                              "manual": "manual_placement_radio"}.get(self.state.placement)
+                radio = getattr(self, radio_name, None) if radio_name else None
+                ready = radio is None or radio.get_sensitive()
+                if self.state.placement == "directory":
+                    ready = bool(self.state.directory_partuuid)
+                elif self.state.placement == "manual":
+                    ready = ready and bool(self.manual_controller and self.manual_controller.plan)
+                self.next_button.set_sensitive(bool(self.state.target_device) and ready and not message)
 
     def _update_persistence_password_controls(self):
         enabled = self.state.install_mode == "live" and self.state.persistence_encryption == "luks"
@@ -3966,6 +4001,18 @@ class InstallerWindow(Gtk.ApplicationWindow):
             return
         try:
             layout = scan_disk(self.state.target_device)
+            if self.state.placement == "directory":
+                # Installing files leaves the geometry unchanged. Do not mount
+                # the target (or compete with ntfsresize) just to draw it.
+                segments = [(p.start_mib, "root" if self.state.directory_partuuid
+                             and p.partuuid == self.state.directory_partuuid else "other", p.size_mib)
+                            for p in layout.partitions]
+                segments.extend((e.start_mib, "free", e.size_mib) for e in layout.free_extents)
+                self._partition_segments = self._filter_preview_segments(
+                    [(role, size) for _, role, size in sorted(segments)], layout.size_mib)
+                self._set_partition_legend_from_segments(self._partition_segments)
+                self.partition_bar.queue_draw()
+                return
             if self.state.placement == "manual":
                 controller = getattr(self, "manual_controller", None)
                 if not controller:
@@ -4013,7 +4060,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
                     self.swap_spin.set_range(minimum, maximum)
                     if self.state.swap_size_mib > maximum:
                         self.swap_spin.set_value(maximum)
-            plan = build_plan(
+            plan = self._build_preview_plan(
                 layout,
                 self.state.placement,
                 self.state.filesystem,
@@ -4127,8 +4174,6 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self.free_placement_description.set_text(
                 _("Not available: {reason}").format(reason=reason)
             )
-            if self.state.placement == PLACEMENT_FREE_SPACE:
-                self.erase_placement_radio.set_active(True)
 
     def _confirm_manual_discard(self, text):
         return ask_confirmation(
@@ -4164,7 +4209,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         else:
             self.manual_placement_description.hide()
         if not available and self.state.placement == "manual":
-            self.erase_placement_radio.set_active(True)
+            self.manual_box.hide()
             return
         if available and self.state.placement == "manual":
             current = getattr(self, "manual_controller", None)
@@ -4238,7 +4283,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
             status.set_text(_("Valid staged plan. " + " ".join(controller.summary_lines())))
         box.pack_start(status, False, False, 0)
         self.state.manual_partition_plan = controller.plan
-        self._nav(bool(self.state.target_device and controller.plan), None)
+        self._update_persistence_validation()
         box.show_all()
 
     def _manual_after_change(self):
@@ -4358,26 +4403,72 @@ class InstallerWindow(Gtk.ApplicationWindow):
 
     def _recalculate_erase_swap_plan(self):
         self._erase_swap_plan_recalculation = 0
-        if self._erase_swap_drag_enabled():
+        if self._current_step_name() == "partitioning" and self._erase_swap_drag_enabled():
             self._update_partition_preview()
         return False
 
     def _recalculate_alongside_plan(self):
         self._alongside_plan_recalculation = 0
-        if self.state.placement == PLACEMENT_ALONGSIDE_OS:
+        if self._current_step_name() == "partitioning" and self.state.placement == PLACEMENT_ALONGSIDE_OS:
             self._refresh_alongside_placement()
             if not self._update_alongside_preview_geometry():
                 self._update_partition_preview()
         return False
 
+    def _build_preview_plan(self, layout, placement, *args, **kwargs):
+        device = os.path.realpath(layout.device)
+        if device in self._active_resize_probes and placement in ("directory", PLACEMENT_ALONGSIDE_OS):
+            raise ResizeProbePending(self._active_resize_probes[device])
+        if placement == PLACEMENT_ALONGSIDE_OS:
+            candidate = select_resize_candidate(layout)
+            sector = layout.logical_sector_size
+            key = (device, layout.serial, candidate.path, candidate.partuuid,
+                   candidate.fstype, candidate.start_sector, candidate.size_sectors, sector)
+            if key not in self._resize_probes:
+                token = object()
+                self._resize_probes[key] = (token, None)
+                self._active_resize_probes[device] = _("Checking how much space can be freed on {partition} for installation alongside another system. You can select another disk while this runs.").format(partition=candidate.path)
+
+                def finish(minimum, error):
+                    if self._active_resize_probes.pop(device, None) is None:
+                        return False
+                    if self._resize_probes.get(key) == (token, None):
+                        self._resize_probes[key] = (minimum, error)
+                    if not self.state.target_device or os.path.realpath(self.state.target_device) != device:
+                        return False
+                    if self._current_step_name() == "partitioning":
+                        self._refresh_alongside_placement()
+                        if self.state.placement in ("directory", PLACEMENT_ALONGSIDE_OS):
+                            self._update_partition_preview()
+                    elif self._current_step_name() == "summary":
+                        self._show_step(self.current_step)
+                    return False
+
+                def measure():
+                    try:
+                        result = probe_minimum_size_sectors(candidate, sector)
+                    except Exception as exc:
+                        GLib.idle_add(finish, None, str(exc))
+                    else:
+                        GLib.idle_add(finish, result, None)
+
+                threading.Thread(target=measure, daemon=True).start()
+                raise ResizeProbePending(self._active_resize_probes[device])
+            minimum, error = self._resize_probes[key]
+            if error is not None:
+                raise ValueError(error)
+            kwargs["resize_minimum"] = minimum
+        return build_plan(layout, placement, *args, **kwargs)
+
     def _refresh_alongside_placement(self):
-        if not hasattr(self, "alongside_placement_radio"):
+        if self._current_step_name() != "partitioning" or not hasattr(self, "alongside_placement_radio"):
             return
         available = False
         self._alongside_geometry = None
         reason = _("Select a disk first.")
         missing = []
         generic_unavailable = True
+        pending = False
         if self.state.target_device:
             try:
                 layout = scan_disk(self.state.target_device)
@@ -4403,7 +4494,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
                 if missing:
                     reason = _("Required resize tools are missing: {packages}").format(packages=", ".join(missing))
                 else:
-                    build_plan(
+                    self._build_preview_plan(
                         layout,
                         PLACEMENT_ALONGSIDE_OS,
                         self.state.filesystem,
@@ -4425,11 +4516,20 @@ class InstallerWindow(Gtk.ApplicationWindow):
                         "maximum": max_size,
                     }
                 generic_unavailable = False
+            except ResizeProbePending as exc:
+                pending = True
+                reason = str(exc)
             except NoResizeCandidateError as exc:
                 reason = str(exc)
             except Exception as exc:
                 reason = str(exc)
                 generic_unavailable = False
+        if pending:
+            self.resize_probe_banner.set_text(reason)
+            self.resize_probe_spinner.start()
+        else:
+            self.resize_probe_spinner.stop()
+        self.resize_probe_banner.set_visible(pending)
         self.alongside_placement_radio.set_sensitive(available)
         alongside_selected = available and self.state.placement == PLACEMENT_ALONGSIDE_OS
         self.alongside_size_spin.set_sensitive(alongside_selected)
@@ -4459,8 +4559,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
             self._resize_missing_packages = []
             self.install_resize_tools_button.hide()
             self.install_resize_tools_button.set_no_show_all(True)
-        if not available and self.state.placement == PLACEMENT_ALONGSIDE_OS:
-            self.erase_placement_radio.set_active(True)
+        self._update_persistence_validation()
 
     def _on_install_resize_tools(self, button):
         packages = list(getattr(self, "_resize_missing_packages", []))
@@ -4488,9 +4587,15 @@ class InstallerWindow(Gtk.ApplicationWindow):
     def _refresh_disks(self):
         if self._current_step_name() != "partitioning" or not hasattr(self, "disk_list") or self.disk_list.get_parent() is None:
             return False
-        selected = self.state.target_device
-        for child in self.disk_list.get_children():
-            self.disk_list.remove(child)
+        selected = self.state.target_device and os.path.realpath(self.state.target_device)
+        # Removing the selected GTK row emits row-selected(None). It isn't a
+        # user action and must not discard the partition or staged manual plan.
+        self.disk_list.handler_block(self._disk_selection_handler)
+        try:
+            for child in self.disk_list.get_children():
+                self.disk_list.remove(child)
+        finally:
+            self.disk_list.handler_unblock(self._disk_selection_handler)
         self.disk_rows = {}
         disks = find_available_disks()
         _show_stack_child(
@@ -4577,6 +4682,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
         else:
             self.state.target_device = None
             self.state.target_device_identity = None
+            self.manual_controller = self.manual_context = self.state.manual_partition_plan = None
+            self.state.directory_partuuid = ""
+            self.state.replace_directory = False
             if hasattr(self, "next_button"):
                 self.next_button.set_sensitive(False)
             self._update_partition_preview()
@@ -4597,7 +4705,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
 
     def _on_disk_selected(self, _listbox, row):
         selected = getattr(row, "device", None) if row else None
-        previous = self.state.target_device
+        previous = self.state.target_device and os.path.realpath(self.state.target_device)
         controller = getattr(self, "manual_controller", None)
         if (selected and previous and selected != previous and controller and
                 (controller.actions or controller.assignments) and
@@ -4614,7 +4722,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         if hasattr(self, "directory_targets") and selected != previous:
             self.state.directory_partuuid = ""
             self._refresh_directory_targets()
-        if self.state.target_device:
+        if self.state.target_device and (selected != previous or not self.state.target_device_identity):
             meta = getattr(row, "disk_meta", None) or {}
             try:
                 identity = get_device_identity(self.state.target_device)
@@ -4629,7 +4737,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
             if not identity.get("by_id") and meta.get("by_id"):
                 identity["by_id"] = meta["by_id"]
             self.state.target_device_identity = identity
-        else:
+        elif not self.state.target_device:
             self.state.target_device_identity = None
         if hasattr(self, "next_button"):
             self.next_button.set_sensitive(bool(self.state.target_device))
@@ -4666,7 +4774,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
                 raise RuntimeError(_("Manual partition layout changed; return to Partitioning and review it again."))
             self.state.manual_partition_plan = controller.plan
             return controller.plan
-        self.state.partition_plan = build_plan(
+        self.state.partition_plan = self._build_preview_plan(
             layout,
             self.state.placement,
             self.state.filesystem,
@@ -4747,11 +4855,22 @@ class InstallerWindow(Gtk.ApplicationWindow):
             _("Nothing has been written yet. Confirm the exact disk actions below before continuing."),
         )
         try:
+            target = self.state.target_device
+            if target and os.path.realpath(target) in self._active_resize_probes:
+                raise ResizeProbePending(self._active_resize_probes[os.path.realpath(target)])
             plan = self._build_plan_or_error()
             lines = plan.summary_lines()
             if self.state.live_iso:
                 lines.insert(0, _("Source ISO: {path}").format(path=self.state.live_iso.path))
             can_install = True
+        except ResizeProbePending:
+            banner = StatusBanner(_("Checking the selected disk. The installation plan will appear here when the check finishes."), intent="info")
+            spinner = Gtk.Spinner()
+            banner.pack_end(spinner, False, False, 0)
+            spinner.start()
+            self.content_body.pack_start(banner, False, False, 0)
+            self._nav(False, _("Install"))
+            return
         except Exception as exc:
             plan = None
             lines = [str(exc)]
@@ -4764,15 +4883,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self.content_body.pack_start(box, False, False, 0)
 
         if not can_install:
-            banner = StatusBanner(intent='error')
-            banner.label.set_markup(
-                "<b>{}</b>\n{}".format(
-                    GLib.markup_escape_text(lines[0]),
-                    GLib.markup_escape_text(
-                        _("Go back to Partitioning and choose a different disk or installation method.")
-                    ),
-                )
-            )
+            banner = StatusBanner(lines[0], intent="error")
             box.pack_start(banner, False, False, 0)
 
         if can_install and plan and plan.wipe_disk:
@@ -4884,16 +4995,13 @@ class InstallerWindow(Gtk.ApplicationWindow):
             banner.pack_start(confirm_box, False, False, 0)
             box.pack_start(banner, False, False, 0)
 
-        plan_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        for line in lines:
-            label = Gtk.Label(label=line, xalign=0)
-            label.set_line_wrap(True)
-            if not can_install:
-                label.set_markup(
-                    "<span foreground='red'>{}</span>".format(GLib.markup_escape_text(line))
-                )
-            plan_box.pack_start(label, False, False, 0)
-        box.pack_start(self._summary_card(_("Partition plan"), plan_box), False, False, 0)
+        if can_install:
+            plan_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            for line in lines:
+                label = Gtk.Label(label=line, xalign=0)
+                label.set_line_wrap(True)
+                plan_box.pack_start(label, False, False, 0)
+            box.pack_start(self._summary_card(_("Partition plan"), plan_box), False, False, 0)
 
         mode_label = Gtk.Label(xalign=0)
         mode_label.set_text(
@@ -5075,6 +5183,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
 
     def _step_install(self):
         if self.install_running:
+            return
+        if self.state.target_device and os.path.realpath(self.state.target_device) in self._active_resize_probes:
+            self._show_step(next(i for i, (name, _) in enumerate(self.STEPS) if name == "summary"))
             return
         self._page_title(_("Installing"), _("Keep this window open until installation finishes."))
         self.phase_label = Gtk.Label(label=_("Preparing"), xalign=0)

@@ -31,7 +31,7 @@ The installer detects native-install capabilities from the booted image rather t
 
 `minios-deploy` depends on `minios-native-dracut`, which supplies `dracut-core` and guarded kernel hooks for a conventional native initramfs. The hooks remain inactive in the live system and are enabled only in a completed native target, so native installation works the same whether the live image uses dracut-mos or livekit-mos.
 
-Placement choices are erase-all, existing free space, alongside a supported final partition, and GUI manual partitioning for native installations.
+Placement choices are erase-all, existing free space, alongside a supported final partition, Live directory installation, and GUI manual partitioning for native installations.
 
 ## Manual Partitioning
 
@@ -44,11 +44,20 @@ Manual mode supports GPT with UEFI and primary MBR with UEFI or BIOS. BIOS on GP
 For a Live installation **inside an existing partition**, choose the directory
 option and the target partition. The CLI equivalent is `--placement directory
 --data-partuuid UUID` on `plan` and `install`. No partition is created, resized,
-formatted or relabelled. The payload lives under `/minios/system-<filesystem-UUID>`
-so the initramfs can locate it even on an unlabelled Windows volume. Existing
-`/minios` is a collision by default. `--replace-directory` plus installation
+formatted or relabelled. Boot files, modules and saved sessions live directly
+under `/minios`. Both GRUB and the initrd select the filesystem by its UUID
+(`bootuuid=` in the installed kernel entries). A change in Linux device names
+or filesystem labels does not require editing the menu. A manually supplied
+`from=` still takes precedence at boot. Directory placement requires
+`bootuuid-v1` in `/etc/minios-initramfs-bootuuid` inside every copied initrd.
+If the selected image is too old, use a newer ISO; the installer does not
+fall back to automatic media scanning or machine-specific kernel arguments.
+
+An existing `/minios` is a collision by default. `--replace-directory` plus installation
 confirmation replaces the whole tree, including saved sessions and local modules;
-it is not an update or migration. The replacement is staged on the same volume.
+it is not an update or migration. The replacement is staged on the same volume;
+installer-owned EFI or BIOS entries pointing at the old nested layout are
+updated to the flat layout.
 The existing boot integration requirements still apply. NTFS must be unencrypted,
 fully shut down and pass the read/write probe without forced recovery.
 
@@ -103,6 +112,8 @@ Live sources can also be selected in the Modules page or with
 `minios-deploy plan DEVICE --source IMAGE.iso` / `install DEVICE --source IMAGE.iso`.
 Use a separate local disk with identifiable backing storage. Preparing SYSLINUX
 BIOS media from an alternate ISO needs `extlinux` installed on the running host.
+When using the booted image, the installer reads the live tree reported by the
+initramfs, including a custom `from=` directory or a loop-mounted ISO.
 The installer verifies the Live copy by content before activating the boot entry.
 This is a new installation, not an in-place system or session upgrade.
 

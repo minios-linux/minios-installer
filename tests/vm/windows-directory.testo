@@ -64,7 +64,7 @@ test boot_minios_loader: install_directory {
         press Enter
         type "u=$(sudo -n blkid -s UUID -o value $(findmnt -rn -o SOURCE -T $d)); echo UUID=$u"
         press Enter
-        type "if test -n \"$u\" && grep -Fqw \"from=/minios/system-$u\" /proc/cmdline && test -s \"$d/minios/system-$u/00-core-amd64.sb\" && test -s \"$d/Windows/System32/ntoskrnl.exe\"; then printf 'WINQA_%s_OK\\n' MINIOS; else printf 'WINQA_%s_FAIL\\n' MINIOS; fi"
+        type "if test -n \"$u\" && test \"$(tr ' ' '\\n' </proc/cmdline | grep '^bootuuid=')\" = \"bootuuid=$u\" && ! grep -Eq '(^| )from=' /proc/cmdline && test -s \"$d/minios/00-core-amd64.sb\" && test -s \"$d/Windows/System32/ntoskrnl.exe\"; then printf 'WINQA_%s_OK\\n' MINIOS; else printf 'WINQA_%s_FAIL\\n' MINIOS; fi"
         press Enter
         wait "WINQA_MINIOS_OK" || "WINQA_MINIOS_FAIL" timeout 1m
         if (check "WINQA_MINIOS_FAIL") {

@@ -12,6 +12,8 @@ replay`). Do not replace the kernel or any live modules. Include the candidate
 `minios-dpkg-state` debs. This tests the installed package, not a checkout.
 The seed scripts use a second copy of the same Linux payload with a distinct
 label, data tree and kernel command line as the pre-existing operating system.
+The directory-installation fixtures require an ISO whose initrds advertise
+`bootuuid-v1`.
 
 - **`bios-alongside.testo`:** add `seed-bios.sh`, `bios-fixture/boot.img` from
   `grub-pc-bin` and a contiguous `bios-fixture/core.img`. Generate it with
@@ -25,9 +27,11 @@ label, data tree and kernel command line as the pre-existing operating system.
 - **`linux-directory.testo`:** use the same BIOS fixture and pass
   `--param SHOT_DIR /absolute/path/to/screenshots`. The existing ext4 partition
   hosts both payloads. The seed checks that installation preserves the partition
-  table, boot code, filesystem UUID and label, and sample user data. Testo ejects
-  the DVD and boots both entries through the existing GRUB, checking that MiniOS
-  uses `/minios/system-<filesystem UUID>` rather than the previous Linux tree.
+  table, boot code, filesystem UUID and label, and sample user data, including
+  during replacement of a simulated legacy nested install. Testo ejects
+  the DVD and boots both entries through the existing GRUB. MiniOS must pass
+  exactly one `bootuuid=` matching the mounted filesystem and no `from=`;
+  the previous Linux entry continues to boot its own directory.
 - **`uefi-alongside.testo`:** add `seed-efi.sh`, Trixie's `efibootmgr`,
   `libefiboot1t64`, `libefivar1t64` and `libpopt0` debs and `previous.efi`.
   Generate `previous.efi` with `grub-mkstandalone -O x86_64-efi` and an embedded

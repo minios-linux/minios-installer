@@ -3,7 +3,7 @@
 
 import os
 import sys
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -45,11 +45,60 @@ def ext_probe(command):
     return "Estimated minimum size of the filesystem: 2000000\n"
 
 
+def test_preview_reuses_pending_and_completed_probe_after_disk_switch():
+    from types import SimpleNamespace
+    from main_installer import InstallerWindow, ResizeProbePending
+    layout = layout_with_last()
+    window = SimpleNamespace(_resize_probes={}, _active_resize_probes={}, state=SimpleNamespace(target_device="/dev/sdb"),
+                             _current_step_name=lambda: "partitioning")
+    preview = lambda size: InstallerWindow._build_preview_plan(
+        window, layout, PLACEMENT_ALONGSIDE_OS, alongside_size_mib=size)
+    with patch("main_installer.threading.Thread") as thread, \
+            patch("main_installer.probe_minimum_size_sectors", return_value=1000) as probe, \
+            patch("main_installer.GLib.idle_add", side_effect=lambda fn, *args: fn(*args)), \
+            patch("partition_planner.is_uefi_system", return_value=False):
+        for _ in range(2):
+            with pytest.raises(ResizeProbePending):
+                preview(4096)
+        probe.assert_not_called()
+        thread.call_args[1]["target"]()
+        window.state.target_device = layout.device
+        assert preview(4096).resize.new_size_sectors > preview(8192).resize.new_size_sectors
+        assert thread.call_count == probe.call_count == 1
+
+
 def test_selects_supported_tail_partition():
     assert select_resize_candidate(layout_with_last()).path == "/dev/sda2"
     for kwargs in ({"fstype": "xfs"}, {"mounted": True}, {"nested": True}):
         with pytest.raises(ValueError):
             select_resize_candidate(layout_with_last(**kwargs))
+
+
+def test_invalidation_does_not_release_busy_disk_or_restart_worker():
+    from types import SimpleNamespace
+    from main_installer import InstallerWindow, ResizeProbePending
+    layout = layout_with_last()
+    window = SimpleNamespace(_resize_probes={}, _active_resize_probes={},
+                             state=SimpleNamespace(target_device=layout.device),
+                             current_step=9, _current_step_name=lambda: "summary",
+                             _show_step=Mock(), _refresh_disks=Mock())
+    with patch("main_installer.threading.Thread") as thread, \
+            patch("main_installer.probe_minimum_size_sectors", return_value=1000), \
+            patch("main_installer.GLib.idle_add", side_effect=lambda fn, *args: fn(*args)), \
+            patch("main_installer.build_plan") as plan:
+        with pytest.raises(ResizeProbePending):
+            InstallerWindow._build_preview_plan(window, layout, PLACEMENT_ALONGSIDE_OS)
+        InstallerWindow._refresh_disks_idle(window)
+        for placement in ("directory", PLACEMENT_ALONGSIDE_OS):
+            with pytest.raises(ResizeProbePending):
+                InstallerWindow._build_preview_plan(window, layout, placement)
+        plan.assert_not_called()
+        thread.call_args[1]["target"]()
+        window._show_step.assert_called_once_with(9)
+        assert not window._resize_probes
+        InstallerWindow._build_preview_plan(window, layout, "directory")
+        plan.assert_called_once_with(layout, "directory")
+        assert thread.call_count == 1
 
 
 def test_distinguishes_generic_unavailability_from_actionable_resize_errors():

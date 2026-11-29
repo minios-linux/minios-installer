@@ -752,11 +752,11 @@ def _sha256_regular_file(path: str) -> str:
     return digest.hexdigest()
 
 
-def _preflight_efi_payload_contract(use_efi: bool, source=None) -> None:
+def _preflight_efi_payload_contract(use_efi: bool, source=None, live_tree=None, efi_tree=None) -> None:
     if not use_efi:
         return
     source = source or get_live_source_mount()
-    manifest_path = os.path.join(source, "minios", "boot", "efi-manifest.json")
+    manifest_path = os.path.join(live_tree or os.path.join(source, "minios"), "boot", "efi-manifest.json")
     try:
         with open(manifest_path, "r", encoding="utf-8", errors="strict") as stream:
             manifest = json.load(stream)
@@ -796,7 +796,7 @@ def _preflight_efi_payload_contract(use_efi: bool, source=None) -> None:
             if manifest_name != required_path:
                 raise RuntimeError(_("The live medium EFI architecture contract has an unsafe loader path."))
             expected = expected_hashes.get(manifest_name)
-            path = os.path.join(source, manifest_name.lstrip("/"))
+            path = os.path.join(efi_tree or os.path.join(source, "EFI"), manifest_name[len("/EFI/"):])
             try:
                 actual = _sha256_regular_file(path)
             except OSError as exc:
@@ -839,7 +839,17 @@ def _grub_wrapper(uuid, directory):
              and directory != "/minios/system-{}/boot/grub".format(uuid))):
         raise RuntimeError(_("Cannot identify the filesystem containing the GRUB configuration."))
     return ("search --no-floppy --fs-uuid --set=root {0}\n"
-            "set prefix=($root){1}\nconfigfile $prefix/grub.cfg\n").format(uuid, directory)
+             "set prefix=($root){1}\nconfigfile $prefix/grub.cfg\n").format(uuid, directory)
+
+
+def _directory_grub_wrappers(uuid):
+    """Return the current wrapper followed by the exact legacy variants."""
+    flat = _grub_wrapper(uuid, "/minios/boot/grub")
+    nested = _grub_wrapper(uuid, "/minios/system-{}/boot/grub".format(uuid))
+    search, prefix, config = flat.splitlines()
+    current = ("if {search}; then\n  {prefix}\n  {config}\nelse\n"
+               "  echo 'MiniOS filesystem not found.'\nfi\n").format(search=search, prefix=prefix, config=config)
+    return current, flat, nested
 
 
 def _unique_fs_uuid(path):
@@ -1397,12 +1407,14 @@ def _preflight_reused_efi_variables(plan) -> None:
 
 def _same_wrapper(directory, wrapper):
     path = os.path.join(directory, "grub.cfg")
+    accepted = wrapper if isinstance(wrapper, tuple) else (wrapper,)
     return (not os.path.islink(directory) and os.path.isdir(directory) and not os.path.islink(path)
-            and os.path.isfile(path) and _sha256_regular_file(path) == hashlib.sha256(wrapper.encode("ascii")).hexdigest())
+            and os.path.isfile(path) and _sha256_regular_file(path) in
+            {hashlib.sha256(w.encode("ascii")).hexdigest() for w in accepted})
 
 
-def _preflight_reused_efi_payload_path(esp_path: str, medium=None, owned_wrapper=None) -> None:
-    source_efi = os.path.join(medium or get_live_source_mount(), "EFI")
+def _preflight_reused_efi_payload_path(esp_path: str, medium=None, owned_wrapper=None, efi_tree=None) -> None:
+    source_efi = efi_tree or os.path.join(medium or get_live_source_mount(), "EFI")
     source_boot = os.path.join(source_efi, "boot")
     _validate_regular_efi_tree(source_efi)
     vendors = _efi_grub_vendors(source_boot)

@@ -302,7 +302,7 @@ def plan_free_space(layout: DiskLayout, filesystem: str = "ext4", install_mode: 
     return plan
 
 
-def build_plan(layout: DiskLayout, placement: str, filesystem: str = "ext4", install_mode: str = "live", swap_size_mib: int = 0, boot_layout: str = BOOT_LAYOUT_AUTO, alongside_size_mib: int = 0, required_root_mib: int = 0, efi_payload_bytes: int = 0, directory_partuuid="", replace_directory=False) -> PartitionPlan:
+def build_plan(layout: DiskLayout, placement: str, filesystem: str = "ext4", install_mode: str = "live", swap_size_mib: int = 0, boot_layout: str = BOOT_LAYOUT_AUTO, alongside_size_mib: int = 0, required_root_mib: int = 0, efi_payload_bytes: int = 0, directory_partuuid="", replace_directory=False, resize_minimum=None) -> PartitionPlan:
     if placement == "directory":
         from directory_install import plan_directory
         return plan_directory(layout, directory_partuuid, replace_directory, required_root_mib, install_mode, boot_layout)
@@ -330,7 +330,7 @@ def build_plan(layout: DiskLayout, placement: str, filesystem: str = "ext4", ins
         # The allocator uses MiB coordinates while the resize boundary is in
         # sectors. Reserve one extra MiB so rounding the new extent inward can
         # never create a partition beyond the sectors released by the shrink.
-        resize = plan_shrink(layout, required + ALIGNMENT_MIB)
+        resize = plan_shrink(layout, required + ALIGNMENT_MIB, minimum=resize_minimum)
         new_end_bytes = (resize.start_sector + resize.new_size_sectors) * resize.sector_size
         start_mib = (new_end_bytes + 1024 * 1024 - 1) // (1024 * 1024)
         old_end_bytes = (resize.start_sector + resize.old_size_sectors) * resize.sector_size

@@ -158,6 +158,8 @@ class PartitionPlan:
             _preflight_writable_efi_variables()
             try:
                 listing = subprocess.check_output(["efibootmgr", "-v"], universal_newlines=True)
+            except FileNotFoundError as exc:
+                raise RuntimeError(_("Install efibootmgr in the live system to check the UEFI boot entries.")) from exc
             except (OSError, subprocess.CalledProcessError) as exc:
                 raise RuntimeError(_("Cannot inspect the existing UEFI boot entries.")) from exc
             self.firmware_order = tuple(_efi_boot_order(listing))

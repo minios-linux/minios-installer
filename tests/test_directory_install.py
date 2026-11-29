@@ -17,6 +17,18 @@ from partition_executor import execute_plan
 from copy_utils import bind_live_data
 
 
+def test_hibernated_windows_explains_how_to_resume_without_mounting():
+    path = "/dev/test1"
+    probe = ["ntfs-3g.probe", "--readwrite", path]
+    with patch("directory_install.subprocess.run", side_effect=[
+        subprocess.CompletedProcess([], 1), subprocess.CalledProcessError(14, probe)
+    ]) as run:
+        with pytest.raises(RuntimeError, match=r"Windows.*?/dev/test1.*?Shift"):
+            with mounted(path, "ntfs"):
+                pytest.fail("hibernated partition was mounted")
+    assert run.call_count == 2
+
+
 @pytest.mark.parametrize("persistent", [False, True])
 def test_directory_mount_retries_without_detaching_busy_filesystem(tmp_path, persistent):
     commands = []
@@ -528,10 +540,35 @@ def test_directory_plan_never_reaches_partition_executor():
 def test_directory_kernel_and_grub_paths_are_pinned_without_relabelling(tmp_path):
     grub = tmp_path / "minios/boot/grub"
     grub.mkdir(parents=True)
+    (grub.parent / "vmlinuz-test").touch()
+    (grub.parent / "initrfs.img").touch()
     (grub / "grub.cfg").write_text("source /minios/boot/grub/main.cfg\n")
     menu = grub / "main.cfg"
-    menu.write_text(" linux /minios/boot/vmlinuz-test boot=live\n initrd /minios/boot/initrfs.img\n")
-    bind_live_data(str(tmp_path), "", subdir="system-1234")
-    assert (grub / "grub.cfg").read_text() == "source /minios/system-1234/boot/grub/main.cfg\n"
-    assert menu.read_text() == (" linux /minios/system-1234/boot/vmlinuz-test boot=live from=/minios/system-1234\n"
-                                " initrd /minios/system-1234/boot/initrfs.img\n")
+    initial = (b" search --set -f /minios/boot/vmlinuz-test\r\n"
+               b" linux /minios/boot/vmlinuz-test boot=live\tfrom=/dev/nvme0n1p3/minios bootuuid=$bootuuid\r\n"
+               b' linuxefi /minios/boot/vmlinuz-test bootuuid=OLD "$minios_bootuuid_param" "from=/with space" # comment\r\n'
+               b" linux16 /minios/boot/vmlinuz-test ${minios_bootuuid_param} quiet\r\n"
+               b" initrd /minios/boot/initrfs.img\r\n")
+    menu.write_bytes(initial)
+    bind_live_data(str(tmp_path), directory_uuid="ABCD-0123", check_only=True)
+    assert menu.read_bytes() == initial
+    bind_live_data(str(tmp_path), directory_uuid="ABCD-0123")
+    assert (grub / "grub.cfg").read_text() == "source /minios/boot/grub/main.cfg\n"
+    assert menu.read_bytes() == (b" search --no-floppy --fs-uuid --set=root ABCD-0123\r\n"
+                                 b" linux /minios/boot/vmlinuz-test boot=live bootuuid=ABCD-0123\r\n"
+                                 b" linuxefi /minios/boot/vmlinuz-test bootuuid=ABCD-0123 # comment\r\n"
+                                 b" linux16 /minios/boot/vmlinuz-test quiet bootuuid=ABCD-0123\r\n"
+                                 b" initrd /minios/boot/initrfs.img\r\n")
+
+
+def test_directory_menu_rejects_external_initrd(tmp_path):
+    boot = tmp_path / "minios/boot"
+    (boot / "grub").mkdir(parents=True)
+    (boot / "vmlinuz-test").touch()
+    external = tmp_path / "unverified"
+    external.touch()
+    (boot / "initrfs.img").symlink_to(external)
+    menu = boot / "grub/grub.cfg"
+    menu.write_text("linux /minios/boot/vmlinuz-test boot=live\ninitrd /minios/boot/initrfs.img\n")
+    with pytest.raises(RuntimeError, match="unsupported Live kernel or initrd"):
+        bind_live_data(str(tmp_path), directory_uuid="ABCD-0123", check_only=True)
