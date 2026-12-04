@@ -666,6 +666,99 @@ def test_format1_preflight_defers_target_dependency_validation(tmp_path):
     registration.close.assert_called_once_with()
 
 
+def test_native_source_accepts_legacy_status_only_with_valid_kernel_metadata(tmp_path, monkeypatch):
+    import subprocess
+
+    import bundle_source
+    import native_deploy
+    from kernel_metadata import KernelMetadataError
+    from tests.test_kernel_metadata import write_format1_fixture
+
+    bundles = tmp_path / "bundles"
+    core = bundles / "00-core.sb"
+    write_format1_fixture(core)
+    monkeypatch.setattr(bundle_source, "list_live_module_names", lambda: [])
+    monkeypatch.setattr(native_deploy, "BundleOverlay", lambda **kwargs: bundle_source.BundleOverlay(
+        str(bundles), **kwargs))
+    monkeypatch.setattr(native_deploy, "get_live_source_mount", lambda: str(tmp_path / "live"))
+
+    run = subprocess.run
+
+    def run_without_overlay(command, **kwargs):
+        if command[0] == "mount":
+            raise subprocess.CalledProcessError(1, command)
+        assert command[0] != "/usr/bin/minios-dpkg-state"
+        return run(command, **kwargs)
+
+    monkeypatch.setattr(bundle_source.subprocess, "run", run_without_overlay)
+    state = InstallState()
+    logs = []
+    with native_deploy._validated_native_source(state, False, logs.append):
+        assert any("Validated format-1 kernel" in line for line in logs)
+
+    (core / "usr/share/minios/kernel-dpkg/manifest.json").unlink()
+    with pytest.raises(KernelMetadataError, match="kernel manifest"):
+        with native_deploy._validated_native_source(state, False, logs.append):
+            pytest.fail("native installation accepted absent kernel metadata")
+
+
+@pytest.mark.parametrize("placement", ["erase_all", "manual"])
+@pytest.mark.parametrize("compatible", [False, True])
+def test_native_entry_point_validates_legacy_extra_before_disk_writes(tmp_path, monkeypatch, placement, compatible):
+    import bundle_source
+    import native_deploy
+    from partition_models import PartitionPlan
+    from tests.test_kernel_metadata import write_format1_fixture
+
+    bundles = tmp_path / "bundles"
+    core, extra = bundles / "00-core.sb", bundles / "00-extra.sb"
+    write_format1_fixture(core)
+    core_db = core / "var/lib/dpkg"
+    (core_db / "info").mkdir()
+    (core_db / "info/base-files.list").write_text("/etc/os-release\n")
+    (core_db / "info/kmod.list").write_text("/usr/bin/kmod\n")
+    extra_db = extra / "var/lib/dpkg"
+    (extra_db / "info").mkdir(parents=True)
+    (extra / "usr/bin").mkdir(parents=True)
+    if compatible:
+        (extra / "usr/bin/demo").write_text("extra package payload")
+    (extra_db / "info/demo.list").write_text("/usr/bin/demo\n")
+    snapshot = (core_db / "status").read_text().rstrip() + (
+        "\n\nPackage: demo\nStatus: install ok installed\nVersion: 1\nArchitecture: all\n\n")
+    (extra_db / "status").write_text(snapshot)
+    media = tmp_path / "live/minios"
+    (media / "modules").mkdir(parents=True)
+    (media / core.name).touch()
+    (media / "modules" / extra.name).touch()
+    monkeypatch.setattr(bundle_source, "live_minios_candidates", lambda: (str(media),))
+    monkeypatch.setattr("module_selection.live_minios_candidates", bundle_source.live_minios_candidates)
+    monkeypatch.setattr(bundle_source, "DPKG_STATE_TOOL", str(tmp_path / "absent"))
+    monkeypatch.setattr(bundle_source, "_requires_copy", lambda _bundles: True)
+    monkeypatch.setattr(native_deploy, "BundleOverlay", lambda **kwargs: bundle_source.BundleOverlay(
+        str(bundles), **kwargs))
+
+    state = InstallState(install_mode="native", target_device="/dev/sda", placement=placement,
+                         selected_modules=[extra.name])
+    state.manual_partition_plan = type("ManualTestPlan", (), {"use_efi": False})()
+    plan = PartitionPlan(device="/dev/sda", use_gpt=False, wipe_disk=True, use_efi=False)
+    with ExitStack() as stack:
+        for name, result in {
+            "native_install_supported": True, "resolve_install_device": "/dev/sda",
+            "build_plan": plan, "get_live_source_mount": str(media.parent),
+            "preflight_selected_bundles": 1024, "scan_disk": None,
+            "native_missing_packages": [],
+            "_preflight_manual_native": None, "_preflight_efi_payload_contract": None,
+        }.items():
+            stack.enter_context(patch("native_deploy." + name, return_value=result))
+        automatic = stack.enter_context(patch("native_deploy.execute_plan", side_effect=RuntimeError("disk executor")))
+        manual = stack.enter_context(patch("native_deploy.execute_manual_plan", side_effect=RuntimeError("disk executor")))
+        expected = "disk executor" if compatible else "Cannot verify package files for demo"
+        with pytest.raises(RuntimeError, match=expected):
+            native_deploy.run_native_install(state, lambda *_: None, lambda *_: None)
+    assert automatic.called == (compatible and placement != "manual")
+    assert manual.called == (compatible and placement == "manual")
+
+
 def test_native_kernel_copy_only_publishes_bootable_kernel(tmp_path):
     import native_deploy
 

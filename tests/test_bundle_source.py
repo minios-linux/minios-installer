@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 
+import errno
 import os
+
+import pytest
 
 
 class TestBundleSource:
@@ -71,6 +74,32 @@ class TestBundleSource:
         materialize_bundles([str(core), str(desktop)], str(target))
 
         assert not (target / "etc" / "removed.conf").exists()
+
+    @pytest.mark.parametrize("overlay_xattr", [False, True])
+    def test_materialize_bundles_hides_lower_entries_in_opaque_directory(self, tmp_path, overlay_xattr):
+        from bundle_source import materialize_bundles
+
+        core = tmp_path / "00-core.sb"
+        desktop = tmp_path / "04-desktop.sb"
+        target = tmp_path / "target"
+        (core / "var/lib/dpkg/info").mkdir(parents=True)
+        info = desktop / "var/lib/dpkg/info"
+        info.mkdir(parents=True)
+        (core / "var/lib/dpkg/info/lower.list").touch()
+        (info / "upper.list").touch()
+        if overlay_xattr:
+            try:
+                os.setxattr(str(info), "user.overlay.opaque", b"y")
+            except OSError as exc:
+                if exc.errno != errno.ENOTSUP:
+                    raise
+                pytest.skip("test filesystem does not support user xattrs")
+        else:
+            (info / ".wh..wh..opq").touch()
+
+        materialize_bundles([str(core), str(desktop)], str(target))
+
+        assert os.listdir(str(target / "var/lib/dpkg/info")) == ["upper.list"]
 
     def test_materialize_bundles_replaces_symlink(self, tmp_path):
         from bundle_source import materialize_bundles
