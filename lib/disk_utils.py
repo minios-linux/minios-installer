@@ -140,8 +140,18 @@ def get_live_root_disk() -> str:
             raise RuntimeError(_('Live media source is not a block device: ') + path)
         return path
 
+    if re.fullmatch(r'/dev/loop[0-9]+', os.path.realpath(root_src)):
+        backing = run_command(
+            ['losetup', '--list', '--noheadings', '--raw', '--output', 'BACK-FILE', root_src],
+            _('Failed to inspect live loop storage')).strip()
+        if not backing.startswith('/dev/') or '\n' in backing:
+            raise RuntimeError(_('Failed to detect root disk'))
+        root_src = verified(os.path.realpath(backing))
+        if _lsblk_type(root_src) not in ('disk', 'part', 'rom'):
+            raise RuntimeError(_('Failed to detect root disk'))
+
     pkname_output = run_command(
-        ['lsblk', '-n', '-o', 'PKNAME', root_src],
+        ['lsblk', '-dn', '-o', 'PKNAME', root_src],
         _('Failed to detect root disk')
     )
     pknames = {line.strip() for line in pkname_output.splitlines() if line.strip()}

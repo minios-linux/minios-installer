@@ -484,6 +484,31 @@ class TestDeviceSafety:
              patch('disk_utils.run_command', side_effect=['/dev/sr0', '', 'rom']):
             assert get_live_root_disk() == '/dev/sr0'
 
+    def test_dd_live_loop_protects_backing_disk(self):
+        from disk_utils import ensure_safe_target_device, find_available_disks
+
+        def commands(args, _message):
+            if args[0] == 'findmnt':
+                return '/dev/loop0'
+            if args[0] == 'losetup':
+                return '/dev/sda'
+            if 'PKNAME' in args:
+                return ''
+            if 'TYPE' in args:
+                return 'disk'
+            assert args[1] == '-P'
+            return '\n'.join('NAME="%s" TYPE="disk" SIZE="10G"' % name
+                             for name in ('sda', 'sdb'))
+
+        with patch('disk_utils.run_command', side_effect=commands), \
+             patch('os.path.exists', return_value=True), \
+             patch('os.stat', return_value=MagicMock(st_mode=stat.S_IFBLK)):
+            with pytest.raises(RuntimeError, match='running live media device'):
+                ensure_safe_target_device('/dev/sda')
+            assert ensure_safe_target_device('/dev/sdb') == '/dev/sdb'
+            disks = find_available_disks()
+            assert [disk['name'] for disk in disks] == ['sdb']
+
     def test_get_live_root_disk_preserves_partitioned_whole_disk(self):
         from disk_utils import get_live_root_disk
 
