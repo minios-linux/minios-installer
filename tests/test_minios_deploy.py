@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'lib'))
 def write_efi_manifest(source):
     files = []
     for name in ('bootx64.efi', 'grubx64.efi', 'bootia32.efi', 'grubia32.efi'):
-        path = source / 'EFI/boot' / name
+        path = source / 'minios/boot/EFI/boot' / name
         files.append({
             'path': '/EFI/boot/' + name,
             'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -505,7 +505,7 @@ class TestMiniOSDeploy:
         for name in ['extlinux.x64', 'mbr.bin']:
             (source / 'minios' / 'boot' / 'syslinux' / name).write_text('x')
 
-        with patch('native_deploy.get_live_source_mount', return_value=str(source)), \
+        with patch('native_deploy.live_boot_dir', return_value=str(source / 'minios/boot')), \
              patch('native_deploy._run'):
             native_deploy._install_extlinux_native(
                 str(target),
@@ -663,7 +663,7 @@ class TestMiniOSDeploy:
         import native_deploy
 
         source = tmp_path / 'source'
-        boot = source / 'EFI/boot'
+        boot = source / 'minios/boot/EFI/boot'
         boot.mkdir(parents=True)
         (boot / 'bootx64.efi').write_bytes(b'x64-shim')
         (boot / 'bootia32.efi').write_bytes(b'ia32-shim')
@@ -672,7 +672,7 @@ class TestMiniOSDeploy:
         target = tmp_path / 'target'
         (target / 'boot/efi').mkdir(parents=True)
 
-        with patch('native_deploy.get_live_source_mount', return_value=str(source)), \
+        with patch('native_deploy.live_boot_dir', return_value=str(source / 'minios/boot')), \
              patch('native_deploy._mounted_grub_wrapper', return_value=native_deploy._grub_wrapper('ROOT-UUID', '/boot/grub')), \
              patch('native_deploy._blkid_value', return_value='ROOT-UUID'):
             native_deploy._install_efi_native_fallback(
@@ -691,11 +691,11 @@ class TestMiniOSDeploy:
         import native_deploy
 
         source = tmp_path / 'source'
-        (source / 'EFI/boot').mkdir(parents=True)
-        (source / 'EFI/boot/bootx64.efi').write_bytes(b'minios-loader')
-        (source / 'EFI/boot/bootia32.efi').write_bytes(b'minios-loader-ia32')
-        (source / 'EFI/boot/grubx64.efi').write_bytes(b'prefix=/EFI/debian')
-        (source / 'EFI/boot/grubia32.efi').write_bytes(b'prefix=/EFI/debian')
+        (source / 'minios/boot/EFI/boot').mkdir(parents=True)
+        (source / 'minios/boot/EFI/boot/bootx64.efi').write_bytes(b'minios-loader')
+        (source / 'minios/boot/EFI/boot/bootia32.efi').write_bytes(b'minios-loader-ia32')
+        (source / 'minios/boot/EFI/boot/grubx64.efi').write_bytes(b'prefix=/EFI/debian')
+        (source / 'minios/boot/EFI/boot/grubia32.efi').write_bytes(b'prefix=/EFI/debian')
         for architecture in ('i386-efi', 'x86_64-efi'):
             modules = source / 'minios/boot/grub' / architecture
             modules.mkdir(parents=True)
@@ -719,7 +719,7 @@ class TestMiniOSDeploy:
         (target / 'boot/grub').mkdir(parents=True)
         (target / 'boot/grub/grub.cfg').write_text('menuentry test {}\n', encoding='utf-8')
 
-        with patch('native_deploy.get_live_source_mount', return_value=str(source)), \
+        with patch('native_deploy.live_boot_dir', return_value=str(source / 'minios/boot')), \
              patch('native_deploy._chroot'), \
              patch('native_deploy._mounted_grub_wrapper', return_value=native_deploy._grub_wrapper('ROOT-UUID', '/boot/grub')), \
              patch('native_deploy._install_native_efi_boot_entry') as boot_entry:
@@ -747,7 +747,7 @@ class TestMiniOSDeploy:
         import native_deploy
 
         source = tmp_path / 'source'
-        boot = source / 'EFI/boot'
+        boot = source / 'minios/boot/EFI/boot'
         boot.mkdir(parents=True)
         (boot / 'bootx64.efi').write_bytes(b'x64-shim')
         (boot / 'bootia32.efi').write_bytes(b'ia32-shim')
@@ -760,7 +760,7 @@ class TestMiniOSDeploy:
         (target / 'boot/grub').mkdir(parents=True)
         (target / 'boot/grub/grub.cfg').write_text('menuentry test {}\n', encoding='utf-8')
 
-        with patch('native_deploy.get_live_source_mount', return_value=str(source)), \
+        with patch('native_deploy.live_boot_dir', return_value=str(source / 'minios/boot')), \
              patch('native_deploy._chroot'), \
              patch('native_deploy._mounted_grub_wrapper', return_value=native_deploy._grub_wrapper('ROOT-UUID', '/boot/grub')), \
              patch('native_deploy._install_native_efi_boot_entry') as boot_entry:
@@ -989,7 +989,7 @@ class TestMiniOSDeploy:
         import pytest
         import subprocess
 
-        source = tmp_path / 'source/EFI/boot'
+        source = tmp_path / 'source/minios/boot/EFI/boot'
         source.mkdir(parents=True)
         (source / 'grubx64.efi').write_bytes(b'prefix=/EFI/debian')
         (source / 'grubia32.efi').write_bytes(b'prefix=/EFI/debian')
@@ -999,7 +999,7 @@ class TestMiniOSDeploy:
             'foreign-config', encoding='utf-8')
         plan = MagicMock(use_efi=True, reuse_esp=True, esp_path='/dev/sda1')
 
-        with patch('native_deploy.get_live_source_mount', return_value=str(source.parent.parent)), \
+        with patch('native_deploy.live_boot_dir', return_value=str(source.parent.parent)), \
              patch('native_deploy.tempfile.mkdtemp', return_value=str(mounted)), \
              patch('native_deploy.subprocess.run', return_value=subprocess.CompletedProcess([], 0)), \
              patch('native_deploy.shutil.rmtree'):
@@ -1011,14 +1011,14 @@ class TestMiniOSDeploy:
         import pytest
         import subprocess
 
-        source = tmp_path / 'source/EFI/boot'
+        source = tmp_path / 'source/minios/boot/EFI/boot'
         source.mkdir(parents=True)
         (source / 'grubx64.efi').write_bytes(b'prefix=/EFI/debian')
         (source / 'grubia32.efi').write_bytes(b'prefix=/EFI/debian')
         mounted = tmp_path / 'mounted'
         (mounted / 'EFI').mkdir(parents=True)
         filesystem = MagicMock(f_bavail=0, f_frsize=4096)
-        with patch('native_deploy.get_live_source_mount', return_value=str(source.parent.parent)), \
+        with patch('native_deploy.live_boot_dir', return_value=str(source.parent.parent)), \
              patch('native_deploy.tempfile.mkdtemp', return_value=str(mounted)), \
              patch('native_deploy.subprocess.run', return_value=subprocess.CompletedProcess([], 0)), \
              patch('native_deploy.os.statvfs', return_value=filesystem), \
@@ -1030,36 +1030,43 @@ class TestMiniOSDeploy:
         import native_deploy
 
         source = tmp_path / 'source'
-        boot = source / 'EFI/boot'
+        boot = source / 'minios/boot/EFI/boot'
         boot.mkdir(parents=True)
         for name in ('bootx64.efi', 'grubx64.efi', 'bootia32.efi', 'grubia32.efi'):
             (boot / name).write_bytes(name.encode('ascii'))
         write_efi_manifest(source)
 
-        with patch('native_deploy.get_live_source_mount', return_value=str(source)):
+        with patch('native_deploy.live_boot_dir', return_value=str(source / 'minios/boot')):
             native_deploy._preflight_efi_payload_contract(True)
 
-    def test_efi_payload_contract_accepts_boot_assets_in_custom_live_tree(self, tmp_path):
+    def test_native_efi_uses_recorded_iso_tree(self, tmp_path, monkeypatch):
+        import module_selection
         import native_deploy
 
-        source = tmp_path / 'source'
-        boot = source / 'EFI/boot'
+        source = tmp_path / 'memory/iso'
+        boot = source / 'minios/boot/EFI/boot'
         boot.mkdir(parents=True)
         for name in ('bootx64.efi', 'grubx64.efi', 'bootia32.efi', 'grubia32.efi'):
             (boot / name).write_bytes(name.encode('ascii'))
         write_efi_manifest(source)
         custom = source / 'custom-live-root'
         (source / 'minios').rename(custom)
-        efi = custom / 'boot/EFI'
-        boot.parent.rename(efi)
-
-        native_deploy._preflight_efi_payload_contract(True, str(source), live_tree=str(custom), efi_tree=str(efi))
+        (custom / 'boot/vmlinuz').touch()
+        (custom / 'boot/initrfs.img').touch()
+        (tmp_path / 'memory/data/minios').mkdir(parents=True)
+        monkeypatch.setattr(module_selection, 'INITRAMFS_ROOT', str(tmp_path))
+        monkeypatch.setattr(module_selection, 'LIVE_DATA_HELPER', str(tmp_path / 'missing'))
+        monkeypatch.setattr(module_selection, '_initramfs_path_record', lambda *_: str(custom))
+        native_deploy._preflight_efi_payload_contract(True)
+        (custom / 'boot/EFI/boot/grubia32.efi').write_bytes(b'changed')
+        with pytest.raises(RuntimeError, match='does not match its manifest'):
+            native_deploy._preflight_efi_payload_contract(True)
 
     def test_efi_payload_contract_rejects_non_bookworm_ia32(self, tmp_path):
         import native_deploy
 
         source = tmp_path / 'source'
-        boot = source / 'EFI/boot'
+        boot = source / 'minios/boot/EFI/boot'
         boot.mkdir(parents=True)
         for name in ('bootx64.efi', 'grubx64.efi', 'bootia32.efi', 'grubia32.efi'):
             (boot / name).write_bytes(name.encode('ascii'))
@@ -1069,7 +1076,7 @@ class TestMiniOSDeploy:
         manifest['architectures']['ia32']['suite'] = 'trixie'
         manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
 
-        with patch('native_deploy.get_live_source_mount', return_value=str(source)):
+        with patch('native_deploy.live_boot_dir', return_value=str(source / 'minios/boot')):
             try:
                 native_deploy._preflight_efi_payload_contract(True)
                 assert False, 'expected IA32 contract rejection'

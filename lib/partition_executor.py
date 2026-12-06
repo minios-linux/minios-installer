@@ -11,6 +11,7 @@ import time
 from typing import Callable, List, Optional, Tuple
 
 from command_utils import run_command
+from copy_utils import live_boot_dir
 from disk_utils import get_live_source_mount, partition_device_path
 from format_utils import format_partitions
 from install_state import InstallCanceled
@@ -251,7 +252,10 @@ def _revalidate_reused_esp(plan: PartitionPlan) -> None:
         if result.returncode != 0:
             raise RuntimeError(_("Could not mount the reused ESP for free-space validation."))
         mounted = True
-        source_mount = plan.source_root or get_live_source_mount()
+        if plan.install_mode == "native":
+            source_mount = live_boot_dir()
+        else:
+            source_mount = plan.source_root or get_live_source_mount()
         source_bytes = sum(_regular_tree_bytes(os.path.join(source_mount, "EFI", directory))
                            for directory in ("boot", "minios"))
         filesystem = os.statvfs(mount_dir)

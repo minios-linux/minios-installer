@@ -376,6 +376,13 @@ def _module_names_in_source(src: str) -> list:
     return list_live_module_names(src)
 
 
+def live_boot_dir() -> str:
+    tree = find_minios_source()
+    if not tree:
+        raise RuntimeError(_("MiniOS source directory not found."))
+    return os.path.join(tree, "boot")
+
+
 def _calculate_copy_size(src: str, selected_module_names: Optional[set] = None) -> int:
     """
     Calculate total size of files to be copied.

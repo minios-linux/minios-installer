@@ -525,7 +525,7 @@ def test_native_uefi_erase_all_offline_reaches_disk_executor_without_grub_downlo
          patch("native_deploy.preflight_package_download") as download_preflight, \
          patch("native_deploy.prepare_package_cache") as prepare_cache, \
          patch("native_deploy.preflight_selected_bundles", return_value=1024), \
-         patch("native_deploy.get_live_source_mount", return_value="/live"), \
+         patch("native_deploy.live_boot_dir", return_value="/live/minios/boot"), \
          patch("native_deploy._regular_efi_tree_bytes", return_value=4096), \
          patch("native_deploy.execute_plan", side_effect=RuntimeError("reached executor")):
         with pytest.raises(RuntimeError, match="reached executor"):
@@ -656,7 +656,7 @@ def test_format1_preflight_defers_target_dependency_validation(tmp_path):
 
     with patch("native_deploy.BundleOverlay") as overlay, \
          patch("native_deploy.prepare_kernel_registration", return_value=registration) as prepare, \
-         patch("native_deploy.get_live_source_mount", return_value=str(tmp_path / "live")), \
+         patch("native_deploy.live_boot_dir", return_value=str(tmp_path / "live/minios/boot")), \
          patch("native_deploy.native_kernel_architecture_preflight"):
         overlay.return_value.__enter__.return_value = source_root
         with native_deploy._validated_native_source(InstallState(), False, lambda *_: None) as root:
@@ -680,7 +680,7 @@ def test_native_source_accepts_legacy_status_only_with_valid_kernel_metadata(tmp
     monkeypatch.setattr(bundle_source, "list_live_module_names", lambda: [])
     monkeypatch.setattr(native_deploy, "BundleOverlay", lambda **kwargs: bundle_source.BundleOverlay(
         str(bundles), **kwargs))
-    monkeypatch.setattr(native_deploy, "get_live_source_mount", lambda: str(tmp_path / "live"))
+    monkeypatch.setattr(native_deploy, "live_boot_dir", lambda: str(tmp_path / "live/minios/boot"))
 
     run = subprocess.run
 
@@ -744,7 +744,7 @@ def test_native_entry_point_validates_legacy_extra_before_disk_writes(tmp_path, 
     with ExitStack() as stack:
         for name, result in {
             "native_install_supported": True, "resolve_install_device": "/dev/sda",
-            "build_plan": plan, "get_live_source_mount": str(media.parent),
+            "build_plan": plan, "live_boot_dir": str(media / "boot"),
             "preflight_selected_bundles": 1024, "scan_disk": None,
             "native_missing_packages": [],
             "_preflight_manual_native": None, "_preflight_efi_payload_contract": None,
@@ -769,7 +769,7 @@ def test_native_kernel_copy_only_publishes_bootable_kernel(tmp_path):
     (boot / ("vmlinuz-" + version)).write_text("vmlinuz-", encoding="utf-8")
     target = tmp_path / "target"
 
-    with patch("native_deploy.get_live_source_mount", return_value=str(live)):
+    with patch("native_deploy.live_boot_dir", return_value=str(live / "minios/boot")):
         assert native_deploy._copy_native_kernel(
             str(target), version, False, lambda *_: None
         ) == "/boot/vmlinuz-{}".format(version)
@@ -786,7 +786,7 @@ def test_kernel_integration_failure_rolls_back_before_boot_publication():
     registration = MagicMock(kernel_version="test", applied=True)
     registration.packages = []
     with patch("native_deploy.prepare_kernel_registration", return_value=registration), \
-         patch("native_deploy.get_live_source_mount", return_value="/live"), \
+         patch("native_deploy.live_boot_dir", return_value="/live/minios/boot"), \
          patch("native_deploy._copy_native_kernel", return_value="/boot/vmlinuz-test"), \
          patch("native_deploy._target_has_executable", return_value=False):
         with pytest.raises(RuntimeError, match="depmod"):

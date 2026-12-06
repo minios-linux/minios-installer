@@ -17,7 +17,8 @@ from contextlib import contextmanager
 from typing import Callable, List, Optional, Set
 
 from bundle_source import BundleOverlay, preflight_selected_bundles
-from disk_utils import get_live_source_mount, native_install_supported, partition_device_path, resolve_install_device
+from copy_utils import live_boot_dir
+from disk_utils import native_install_supported, partition_device_path, resolve_install_device
 from install_state import InstallCanceled, InstallState
 from kernel_metadata import (
     prepare_kernel_registration,
@@ -409,7 +410,7 @@ def _copy_native_kernel(target: str, version: str, dry_run: bool, log_cb: Callab
     boot_dir = os.path.join(target, "boot")
     kernel_name = f"vmlinuz-{version}"
     dest = os.path.join(boot_dir, kernel_name)
-    source_boot = os.path.join(get_live_source_mount(), "minios", "boot")
+    source_boot = live_boot_dir()
     candidates = [
         os.path.join(source_boot, kernel_name),
         os.path.join(source_boot, "vmlinuz"),
@@ -475,7 +476,7 @@ def _partition_index_from_path(path: str) -> Optional[int]:
 
 
 def _install_extlinux_native(target: str, disk: str, root_part: str, root_uuid: str, kernel: str, initrd: str, log_cb: Callable[[str], None], dry_run: bool) -> None:
-    source_dir = os.path.join(get_live_source_mount(), "minios", "boot", "syslinux")
+    source_dir = os.path.join(live_boot_dir(), "syslinux")
     if not os.path.isdir(source_dir):
         raise RuntimeError(_("SYSLINUX boot files not found on live media."))
     boot_dir = os.path.join(target, "boot", "extlinux")
@@ -675,7 +676,7 @@ def _can_install_grub_native(target: str, use_efi: bool) -> bool:
     if not _grub_config_command(target):
         return False
     if use_efi:
-        source = get_live_source_mount()
+        source = live_boot_dir()
         return (os.path.isfile(os.path.join(source, "EFI", "boot", "bootx64.efi")) and
                 os.path.isfile(os.path.join(source, "EFI", "boot", "bootia32.efi")))
     if not _target_has_executable(target, "/usr/sbin/grub-install", "/usr/bin/grub-install"):
@@ -755,8 +756,11 @@ def _sha256_regular_file(path: str) -> str:
 def _preflight_efi_payload_contract(use_efi: bool, source=None, live_tree=None, efi_tree=None) -> None:
     if not use_efi:
         return
-    source = source or get_live_source_mount()
-    manifest_path = os.path.join(live_tree or os.path.join(source, "minios"), "boot", "efi-manifest.json")
+    if live_tree is None and source:
+        live_tree = os.path.join(source, "minios")
+    boot = os.path.join(live_tree, "boot") if live_tree else live_boot_dir()
+    manifest_path = os.path.join(boot, "efi-manifest.json")
+    efi_tree = efi_tree or os.path.join(boot, "EFI")
     try:
         with open(manifest_path, "r", encoding="utf-8", errors="strict") as stream:
             manifest = json.load(stream)
@@ -796,7 +800,7 @@ def _preflight_efi_payload_contract(use_efi: bool, source=None, live_tree=None, 
             if manifest_name != required_path:
                 raise RuntimeError(_("The live medium EFI architecture contract has an unsafe loader path."))
             expected = expected_hashes.get(manifest_name)
-            path = os.path.join(efi_tree or os.path.join(source, "EFI"), manifest_name[len("/EFI/"):])
+            path = os.path.join(efi_tree, manifest_name[len("/EFI/"):])
             try:
                 actual = _sha256_regular_file(path)
             except OSError as exc:
@@ -904,7 +908,7 @@ def _install_efi_native_fallback(target: str, root_part: str, kernel: str, initr
     os.makedirs(os.path.dirname(grub_cfg), exist_ok=True)
     with open(grub_cfg, "w", encoding="utf-8") as stream:
         stream.write(config)
-    source_efi = os.path.join(get_live_source_mount(), "EFI")
+    source_efi = os.path.join(live_boot_dir(), "EFI")
     target_efi = os.path.join(target, "boot", "efi", "EFI")
     _publish_native_efi(source_efi, target_efi, _mounted_grub_wrapper(target), reuse_esp=False)
 
@@ -1237,7 +1241,7 @@ def _install_grub_native(target: str, disk: str, use_efi: bool, progress_cb: Cal
     if _target_has_executable(target, "/usr/bin/grub-script-check", "/usr/sbin/grub-script-check"):
         _chroot(target, ["grub-script-check", "/boot/grub/grub.cfg"], log_cb, dry_run=dry_run)
     if use_efi:
-        source_efi = os.path.join(get_live_source_mount(), "EFI")
+        source_efi = os.path.join(live_boot_dir(), "EFI")
         target_efi = os.path.join(target, "boot", "efi", "EFI")
         if not dry_run:
             wrapper = _mounted_grub_wrapper(target)
@@ -1358,7 +1362,7 @@ def _validated_native_source(state, use_efi: bool, log_cb: Callable[[str], None]
     """Validate the kernel and expose the same selected root for package checks."""
     with BundleOverlay(log_cb=log_cb, selected_modules=state.selected_modules) as source_root:
         approved_foreign = {kernel for _userspace, kernel in VERIFIED_NATIVE_MIXED_ARCHITECTURES}
-        source_boot = os.path.join(get_live_source_mount(), "minios", "boot")
+        source_boot = live_boot_dir()
         external_payload = {}
         if os.path.isdir(source_boot):
             for name in os.listdir(source_boot):
@@ -1414,7 +1418,7 @@ def _same_wrapper(directory, wrapper):
 
 
 def _preflight_reused_efi_payload_path(esp_path: str, medium=None, owned_wrapper=None, efi_tree=None) -> None:
-    source_efi = efi_tree or os.path.join(medium or get_live_source_mount(), "EFI")
+    source_efi = efi_tree or os.path.join(medium or live_boot_dir(), "EFI")
     source_boot = os.path.join(source_efi, "boot")
     _validate_regular_efi_tree(source_efi)
     vendors = _efi_grub_vendors(source_boot)
@@ -1498,7 +1502,7 @@ def _preflight_manual_new_efi_capacity(plan) -> None:
     assignment = next((item for item in plan.assignments if item.role == "esp"), None)
     if assignment is None:
         return
-    payload = _regular_efi_tree_bytes(os.path.join(get_live_source_mount(), "EFI"))
+    payload = _regular_efi_tree_bytes(os.path.join(live_boot_dir(), "EFI"))
     required = (payload * 125 + 99) // 100 + 1024 * 1024
     available = assignment.target.size_sectors * plan.snapshot.sector_size
     if required > available:
@@ -1981,7 +1985,7 @@ def _verify_registered_kernel(target: str, registration, log_cb: Callable[[str],
 def _maybe_restore_kernel_metadata(target: str, log_cb: Callable[[str], None]):
     """Apply registration, then explicit initial integration without scripts."""
     approved_foreign = {kernel for _userspace, kernel in VERIFIED_NATIVE_MIXED_ARCHITECTURES}
-    source_boot = os.path.join(get_live_source_mount(), "minios", "boot")
+    source_boot = live_boot_dir()
     external_payload = {}
     if os.path.isdir(source_boot):
         for name in os.listdir(source_boot):
@@ -2288,7 +2292,7 @@ def run_native_install(
     # every placement rather than the UI's advisory cache.
     bundle_bytes = preflight_selected_bundles(selected_modules=state.selected_modules)
     state.required_root_mib = max(state.required_root_mib, required_root_mib(bundle_bytes))
-    efi_bytes = _regular_efi_tree_bytes(os.path.join(get_live_source_mount(), "EFI")) if plan.use_efi else 0
+    efi_bytes = _regular_efi_tree_bytes(os.path.join(live_boot_dir(), "EFI")) if plan.use_efi else 0
     plan = build_plan(
         layout, state.placement, state.filesystem, install_mode=state.install_mode,
         swap_size_mib=state.swap_size_mib, boot_layout=state.boot_layout,

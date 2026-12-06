@@ -136,7 +136,7 @@ def test_manual_new_or_formatted_esp_checks_payload_capacity_before_execution():
     import native_deploy
 
     plan = _manual_uefi_plan(format_esp=True)
-    with patch('native_deploy.get_live_source_mount', return_value='/media/minios'), \
+    with patch('native_deploy.live_boot_dir', return_value='/media/minios/minios/boot'), \
          patch('native_deploy._regular_efi_tree_bytes', return_value=500 * 1024 * 1024):
         with pytest.raises(RuntimeError, match='does not fit'):
             native_deploy._preflight_manual_new_efi_capacity(plan)
